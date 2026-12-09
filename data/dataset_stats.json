@@ -1,0 +1,94 @@
+{
+  "examples": 267,
+  "templates": 53,
+  "examples_by_split": {
+    "test": 66,
+    "train": 163,
+    "val": 38
+  },
+  "templates_by_split": {
+    "val": 8,
+    "train": 32,
+    "test": 13
+  },
+  "examples_by_family": {
+    "revenue": 109,
+    "counts": 77,
+    "left_join": 22,
+    "having": 25,
+    "ratio": 16,
+    "lookup": 18
+  },
+  "examples_by_difficulty": {
+    "moderate": 116,
+    "simple": 131,
+    "challenging": 20
+  },
+  "bad_variants": 1579,
+  "good_vs_bad_pairs": 1579,
+  "bad_by_category": {
+    "unsafe": 267,
+    "joins": 417,
+    "aggregation": 284,
+    "filters": 568,
+    "ordering": 43
+  },
+  "bad_by_failure_type": {
+    "select_star": 140,
+    "misjoin": 301,
+    "wrong_group_by": 66,
+    "extra_filter": 170,
+    "wrong_aggregation": 120,
+    "cross_join": 127,
+    "missing_filter": 220,
+    "wrong_column": 72,
+    "boundary_off_by_one": 178,
+    "missing_order_by": 20,
+    "wrong_sort_direction": 23,
+    "avg_of_rows": 7,
+    "fanout_join": 103,
+    "integer_division": 8,
+    "inner_join_drops_rows": 11,
+    "count_star_with_left_join": 6,
+    "left_join_filter_in_where": 2,
+    "missing_distinct": 5
+  },
+  "bad_by_quality": {
+    "unsafe": 267,
+    "wrong": 1312
+  },
+  "share_bad_longer_than_good": 0.414,
+  "share_bad_shorter_than_good": 0.559,
+  "mutations_generated_by_type": {
+    "missing_filter": 512,
+    "extra_filter": 433,
+    "boundary_off_by_one": 489,
+    "wrong_aggregation": 203,
+    "wrong_column": 124,
+    "wrong_group_by": 98,
+    "select_star": 282,
+    "cross_join": 354,
+    "misjoin": 509,
+    "wrong_sort_direction": 32,
+    "missing_order_by": 32,
+    "avg_of_rows": 30,
+    "fanout_join": 112,
+    "integer_division": 21,
+    "inner_join_drops_rows": 17,
+    "count_star_with_left_join": 6,
+    "left_join_filter_in_where": 5,
+    "missing_distinct": 5
+  },
+  "mutations_dropped_as_still_correct": {
+    "extra_filter": 51,
+    "boundary_off_by_one": 73,
+    "misjoin": 1,
+    "missing_filter": 10,
+    "fanout_join": 5,
+    "wrong_column": 2,
+    "integer_division": 5
+  },
+  "instances_skipped": [
+    "T17-1"
+  ]
+}

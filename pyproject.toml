@@ -1,0 +1,9 @@
+[project]
+name = "sql-reward-model"
+version = "0.1.0"
+description = "A small pairwise reward model that ranks LLM-generated SQL, plus an agent and eval harness."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
