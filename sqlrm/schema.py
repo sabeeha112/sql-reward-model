@@ -107,25 +107,32 @@ CHANNELS = ["web", "mobile", "store"]
 STATUSES = ["completed", "cancelled", "returned", "pending"]
 
 
-def schema_prompt() -> str:
-    """Schema plus business rules, as given to the LLM that writes candidate SQL."""
-    return f"""Today is {TODAY.isoformat()}. You are querying a SQLite database for an online shop.
+DATA_FACTS = [
+    "Dates are TEXT in 'YYYY-MM-DD' format.",
+    f"orders.status is one of {', '.join(repr(s) for s in STATUSES)}.",
+    f"orders.channel is one of {', '.join(repr(c) for c in CHANNELS)}.",
+    f"customers.segment is 'consumer' or 'business'. Countries: {', '.join(COUNTRIES)}.",
+    f"categories.name values: {', '.join(CATEGORIES)}.",
+]
 
-{SCHEMA_DDL.strip()}
+# Business definitions: the "context layer". The context ablation in run_evals.py drops
+# exactly these lines and keeps the schema and the data facts above.
+BUSINESS_RULES = [
+    "products.is_active is 1 for products currently for sale and 0 for discontinued products.",
+    "order_items.unit_price is the price actually charged per unit, after any discount. "
+    "products.list_price is the undiscounted list price.",
+    "Revenue, sales, spend and units sold count only orders with status 'completed'. "
+    "Revenue = SUM(order_items.quantity * order_items.unit_price).",
+    "Order counts include every status unless the question names one.",
+    "Average order value = revenue / number of completed orders.",
+    "Discount amount = (products.list_price - order_items.unit_price) * order_items.quantity.",
+    '"Last month" means the previous calendar month and "last quarter" the previous calendar quarter.',
+]
 
-Notes:
-- Dates are TEXT in 'YYYY-MM-DD' format.
-- orders.status is one of {", ".join(repr(s) for s in STATUSES)}.
-- orders.channel is one of {", ".join(repr(c) for c in CHANNELS)}.
-- customers.segment is 'consumer' or 'business'. Countries: {", ".join(COUNTRIES)}.
-- categories.name values: {", ".join(CATEGORIES)}.
-- products.is_active is 1 for products currently for sale and 0 for discontinued products.
-- order_items.unit_price is the price actually charged per unit, after any discount.
-  products.list_price is the undiscounted list price.
-- Revenue, sales, spend and units sold count only orders with status 'completed'.
-  Revenue = SUM(order_items.quantity * order_items.unit_price).
-- Order counts include every status unless the question names one.
-- Average order value = revenue / number of completed orders.
-- Discount amount = (products.list_price - order_items.unit_price) * order_items.quantity.
-- "Last month" means the previous calendar month and "last quarter" the previous calendar quarter.
-"""
+
+def schema_prompt(include_rules: bool = True) -> str:
+    """Schema, data facts and (optionally) business rules, as given to the LLM that writes SQL."""
+    notes = DATA_FACTS + (BUSINESS_RULES if include_rules else [])
+    bullet_list = "\n".join(f"- {n}" for n in notes)
+    return (f"Today is {TODAY.isoformat()}. You are querying a SQLite database for an online shop.\n\n"
+            f"{SCHEMA_DDL.strip()}\n\nNotes:\n{bullet_list}\n")

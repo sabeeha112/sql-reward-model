@@ -32,6 +32,9 @@ def test_select_star_flagged_but_count_star_is_not():
     assert "select_star" in inspect("SELECT * FROM orders").flags
     assert "select_star" in inspect("SELECT o.* FROM orders o").flags
     assert "select_star" not in inspect("SELECT COUNT(*) FROM orders").flags
+    cte = "WITH t AS (SELECT o.channel, COUNT(*) AS n FROM orders o GROUP BY o.channel) SELECT * FROM t"
+    assert "select_star" not in inspect(cte).flags
+    assert "select_star" not in inspect("SELECT * FROM (SELECT o.channel FROM orders o) AS x").flags
 
 
 def test_cartesian_join():

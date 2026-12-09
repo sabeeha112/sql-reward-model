@@ -1,0 +1,2419 @@
+{
+  "selected_on_validation": "features",
+  "approaches": {
+    "baseline-0": {
+      "name": "random (ties)",
+      "kind": "baseline",
+      "info": {},
+      "val_pairwise": 0.5,
+      "val_top1": 0.1465,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.5,
+        "pairwise_ci95": [
+          0.5,
+          0.5
+        ],
+        "pairwise_ci95_by_question": [
+          0.5,
+          0.5
+        ],
+        "top1_accuracy": 0.1429,
+        "top1_ci95": [
+          0.1429,
+          0.1429
+        ],
+        "top1_ci95_by_question": [
+          0.1429,
+          0.1429
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.5,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.5,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 0.5,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 0.5,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 0.5,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.5,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 0.5,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 0.5,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 0.5,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 0.5,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 0.5,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 0.5,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 0.5,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 0.5,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.5,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 0.5,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 0.5,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 0.5,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.5,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.5,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.5,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.5,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.5,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.5,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 0.5,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 0.5,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "baseline-1": {
+      "name": "prefer longer SQL",
+      "kind": "baseline",
+      "info": {},
+      "val_pairwise": 0.5426,
+      "val_top1": 0.0,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.577,
+        "pairwise_ci95": [
+          0.5236,
+          0.6315
+        ],
+        "pairwise_ci95_by_question": [
+          0.5455,
+          0.6086
+        ],
+        "top1_accuracy": 0.0152,
+        "top1_ci95": [
+          0.0,
+          0.0469
+        ],
+        "top1_ci95_by_question": [
+          0.0,
+          0.0455
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.7628,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.4805,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 0.25,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.4576,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 0.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 0.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 0.303,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 1.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.803,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 0.3529,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 0.9167,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.6354,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.5221,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.5119,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.5,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.6389,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.75,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 0.5556,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 0.6218,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "baseline-2": {
+      "name": "prefer shorter SQL",
+      "kind": "baseline",
+      "info": {},
+      "val_pairwise": 0.4574,
+      "val_top1": 0.0,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.423,
+        "pairwise_ci95": [
+          0.3685,
+          0.4764
+        ],
+        "pairwise_ci95_by_question": [
+          0.3914,
+          0.4545
+        ],
+        "top1_accuracy": 0.0,
+        "top1_ci95": [
+          0.0,
+          0.0
+        ],
+        "top1_ci95_by_question": [
+          0.0,
+          0.0
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.2372,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.5195,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 0.75,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 0.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 0.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.5424,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 0.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 1.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 0.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 0.697,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 0.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 0.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 0.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.197,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 0.6471,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 0.0833,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 0.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.3646,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.4779,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.4881,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.5,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.3611,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.25,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 0.4444,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 0.3782,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "baseline-3": {
+      "name": "keyword rules (SELECT *, CROSS JOIN)",
+      "kind": "baseline",
+      "info": {},
+      "val_pairwise": 0.5852,
+      "val_top1": 0.1719,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.5833,
+        "pairwise_ci95": [
+          0.5833,
+          0.5833
+        ],
+        "pairwise_ci95_by_question": [
+          0.5833,
+          0.5833
+        ],
+        "top1_accuracy": 0.1667,
+        "top1_ci95": [
+          0.1667,
+          0.1667
+        ],
+        "top1_ci95_by_question": [
+          0.1667,
+          0.1667
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.5,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.5,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 0.5,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 0.5,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.5,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 0.5,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 0.5,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 0.5,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 0.5,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 0.5,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 0.5,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.5,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 0.5,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 0.5,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 0.5,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.5833,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.5833,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.5833,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.5833,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.5833,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.5833,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 0.5833,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 0.5833,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "baseline-4": {
+      "name": "guardrail flags",
+      "kind": "baseline",
+      "info": {},
+      "val_pairwise": 0.6121,
+      "val_top1": 0.1825,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.6174,
+        "pairwise_ci95": [
+          0.6025,
+          0.6338
+        ],
+        "pairwise_ci95_by_question": [
+          0.6073,
+          0.6275
+        ],
+        "top1_accuracy": 0.1803,
+        "top1_ci95": [
+          0.1743,
+          0.1869
+        ],
+        "top1_ci95_by_question": [
+          0.1763,
+          0.1843
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.5,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.5877,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 0.5,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 0.5,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.5,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 0.5,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 0.5,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 0.5,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 0.5,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 0.5,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 0.7872,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 0.5,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.5,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 0.5,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 0.5,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 0.5,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.6042,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.6299,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.6508,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.65,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.5833,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.5833,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 0.5972,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 0.5994,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "embeddings": {
+      "name": "sentence embeddings + logistic regression",
+      "kind": "learned",
+      "info": {
+        "C": 10.0,
+        "encoder": "sentence-transformers/all-MiniLM-L6-v2"
+      },
+      "val_pairwise": 0.9058,
+      "val_top1": 0.5,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.8939,
+        "pairwise_ci95": [
+          0.8462,
+          0.9401
+        ],
+        "pairwise_ci95_by_question": [
+          0.8662,
+          0.9192
+        ],
+        "top1_accuracy": 0.4545,
+        "top1_ci95": [
+          0.254,
+          0.6567
+        ],
+        "top1_ci95_by_question": [
+          0.3333,
+          0.5758
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.8205,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.8377,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 0.9674,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.5932,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.8333,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 1.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 0.9545,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 0.9787,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.7879,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 1.0,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 1.0,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.9427,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.848,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.8413,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.9333,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.9722,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.8333,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 0.75,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 0.9487,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "features": {
+      "name": "feature logistic regression",
+      "kind": "learned",
+      "info": {
+        "C": 0.01,
+        "top_weights": [
+          [
+            "cartesian_join",
+            -1.457
+          ],
+          [
+            "select_star",
+            -1.062
+          ],
+          [
+            "join_key_mismatch",
+            -0.717
+          ],
+          [
+            "group_cue_missing",
+            -0.518
+          ],
+          [
+            "unrequested_literal",
+            -0.436
+          ],
+          [
+            "has_group",
+            0.424
+          ],
+          [
+            "revenue_expr",
+            0.408
+          ],
+          [
+            "unused_join",
+            -0.408
+          ],
+          [
+            "n_joins",
+            -0.4
+          ],
+          [
+            "revenue_q_no_revenue_expr",
+            -0.366
+          ],
+          [
+            "date_lt",
+            0.365
+          ],
+          [
+            "date_gte",
+            0.354
+          ]
+        ]
+      },
+      "val_pairwise": 0.9776,
+      "val_top1": 0.8684,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.9621,
+        "pairwise_ci95": [
+          0.929,
+          0.99
+        ],
+        "pairwise_ci95_by_question": [
+          0.9444,
+          0.9773
+        ],
+        "top1_accuracy": 0.7727,
+        "top1_ci95": [
+          0.5738,
+          0.9403
+        ],
+        "top1_ci95_by_question": [
+          0.6667,
+          0.8636
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.9103,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.9481,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 1.0,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.9322,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 0.9167,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 1.0,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 1.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.7879,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 1.0,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 1.0,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.9792,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.9461,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.9286,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.8667,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.8333,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 1.0,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "minilm-no-quality-pairs": {
+      "name": "MiniLM cross-encoder, no less-bad pairs",
+      "kind": "learned",
+      "info": {
+        "base": "cross-encoder/ms-marco-MiniLM-L6-v2",
+        "chosen_lr": 0.0001,
+        "quality_pairs": false,
+        "model_dir": "models/rm-minilm-no-quality-pairs-lr0.0001",
+        "train_minutes": 3.2,
+        "lr_search": [
+          {
+            "lr": 0.0001,
+            "best_epoch": 13,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "train_minutes": 3.2
+          }
+        ],
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.7504,
+            "val_pairwise": 0.6682,
+            "val_top1": 0.1316,
+            "seconds": 11.3
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.6543,
+            "val_pairwise": 0.7399,
+            "val_top1": 0.2105,
+            "seconds": 10.6
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.5687,
+            "val_pairwise": 0.7848,
+            "val_top1": 0.2105,
+            "seconds": 10.4
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.4092,
+            "val_pairwise": 0.8296,
+            "val_top1": 0.2895,
+            "seconds": 10.4
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.2591,
+            "val_pairwise": 0.8744,
+            "val_top1": 0.4211,
+            "seconds": 11.3
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.2277,
+            "val_pairwise": 0.8744,
+            "val_top1": 0.4474,
+            "seconds": 10.4
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.1791,
+            "val_pairwise": 0.9193,
+            "val_top1": 0.5789,
+            "seconds": 10.9
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.1451,
+            "val_pairwise": 0.9148,
+            "val_top1": 0.6053,
+            "seconds": 10.1
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.0938,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6579,
+            "seconds": 10.7
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.0827,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6579,
+            "seconds": 10.6
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.0646,
+            "val_pairwise": 0.9372,
+            "val_top1": 0.6316,
+            "seconds": 10.7
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.0482,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6579,
+            "seconds": 10.3
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.0327,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 11.3
+          },
+          {
+            "epoch": 14,
+            "train_loss": 0.0255,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6579,
+            "seconds": 10.4
+          },
+          {
+            "epoch": 15,
+            "train_loss": 0.0262,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 11.5
+          },
+          {
+            "epoch": 16,
+            "train_loss": 0.0279,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 10.4
+          },
+          {
+            "epoch": 17,
+            "train_loss": 0.0187,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6579,
+            "seconds": 10.8
+          },
+          {
+            "epoch": 18,
+            "train_loss": 0.0181,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 11.5
+          }
+        ]
+      },
+      "val_pairwise": 0.9462,
+      "val_top1": 0.6842,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.9545,
+        "pairwise_ci95": [
+          0.9107,
+          0.9903
+        ],
+        "pairwise_ci95_by_question": [
+          0.9343,
+          0.9722
+        ],
+        "top1_accuracy": 0.7424,
+        "top1_ci95": [
+          0.4998,
+          0.942
+        ],
+        "top1_ci95_by_question": [
+          0.6364,
+          0.8485
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.8333,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.974,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 1.0,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 0.9848,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.9322,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 1.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 1.0,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 1.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 0.973,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.7879,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 1.0,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 1.0,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.9479,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.9608,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.9524,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.8667,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.8333,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.8333,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 1.0,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "minilm": {
+      "name": "MiniLM cross-encoder",
+      "kind": "learned",
+      "info": {
+        "base": "cross-encoder/ms-marco-MiniLM-L6-v2",
+        "chosen_lr": 0.0001,
+        "quality_pairs": true,
+        "model_dir": "models/rm-minilm-lr0.0001",
+        "train_minutes": 2.5,
+        "lr_search": [
+          {
+            "lr": 3e-05,
+            "best_epoch": 21,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6842,
+            "train_minutes": 6.3
+          },
+          {
+            "lr": 0.0001,
+            "best_epoch": 8,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "train_minutes": 2.5
+          }
+        ],
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.8314,
+            "val_pairwise": 0.6771,
+            "val_top1": 0.1316,
+            "seconds": 12.4
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.6326,
+            "val_pairwise": 0.6726,
+            "val_top1": 0.0789,
+            "seconds": 11.4
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.4735,
+            "val_pairwise": 0.7265,
+            "val_top1": 0.1579,
+            "seconds": 12.2
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.3541,
+            "val_pairwise": 0.8386,
+            "val_top1": 0.3158,
+            "seconds": 12.4
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.219,
+            "val_pairwise": 0.8565,
+            "val_top1": 0.3421,
+            "seconds": 11.0
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.1873,
+            "val_pairwise": 0.8879,
+            "val_top1": 0.4474,
+            "seconds": 11.8
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.1629,
+            "val_pairwise": 0.8924,
+            "val_top1": 0.4211,
+            "seconds": 12.3
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.1386,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 11.0
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.0935,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6842,
+            "seconds": 11.3
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.0848,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 12.3
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.0669,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 11.2
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.0558,
+            "val_pairwise": 0.9462,
+            "val_top1": 0.6842,
+            "seconds": 11.2
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.0386,
+            "val_pairwise": 0.9417,
+            "val_top1": 0.6842,
+            "seconds": 10.9
+          }
+        ]
+      },
+      "val_pairwise": 0.9462,
+      "val_top1": 0.6842,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.9571,
+        "pairwise_ci95": [
+          0.9166,
+          0.9903
+        ],
+        "pairwise_ci95_by_question": [
+          0.9394,
+          0.9747
+        ],
+        "top1_accuracy": 0.7424,
+        "top1_ci95": [
+          0.4998,
+          0.942
+        ],
+        "top1_ci95_by_question": [
+          0.6364,
+          0.8485
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.8333,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.974,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 1.0,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.9322,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 1.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 1.0,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 1.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.7879,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 1.0,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 1.0,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.9479,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.9657,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.9603,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.8667,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.8333,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.8333,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 1.0,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "modernbert": {
+      "name": "ModernBERT-base cross-encoder",
+      "kind": "learned",
+      "info": {
+        "base": "answerdotai/ModernBERT-base",
+        "chosen_lr": 5e-05,
+        "quality_pairs": true,
+        "model_dir": "models/rm-modernbert-lr5e-05",
+        "train_minutes": 12.0,
+        "lr_search": [
+          {
+            "lr": 5e-05,
+            "best_epoch": 4,
+            "val_pairwise": 0.9372,
+            "val_top1": 0.6579,
+            "train_minutes": 12.0
+          }
+        ],
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.5906,
+            "val_pairwise": 0.8341,
+            "val_top1": 0.4474,
+            "seconds": 74.6
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.2039,
+            "val_pairwise": 0.8924,
+            "val_top1": 0.4737,
+            "seconds": 104.2
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.0548,
+            "val_pairwise": 0.9327,
+            "val_top1": 0.6579,
+            "seconds": 98.1
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.0232,
+            "val_pairwise": 0.9372,
+            "val_top1": 0.6579,
+            "seconds": 92.3
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.019,
+            "val_pairwise": 0.9327,
+            "val_top1": 0.6579,
+            "seconds": 88.3
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.0154,
+            "val_pairwise": 0.9327,
+            "val_top1": 0.6579,
+            "seconds": 86.8
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.0137,
+            "val_pairwise": 0.9327,
+            "val_top1": 0.6579,
+            "seconds": 86.5
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.013,
+            "val_pairwise": 0.9327,
+            "val_top1": 0.6579,
+            "seconds": 85.2
+          }
+        ]
+      },
+      "val_pairwise": 0.9372,
+      "val_top1": 0.6579,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.9621,
+        "pairwise_ci95": [
+          0.9225,
+          0.995
+        ],
+        "pairwise_ci95_by_question": [
+          0.9444,
+          0.9773
+        ],
+        "top1_accuracy": 0.7727,
+        "top1_ci95": [
+          0.5352,
+          0.9701
+        ],
+        "top1_ci95_by_question": [
+          0.6667,
+          0.864
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.8333,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.987,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 1.0,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.9661,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 0.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 1.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 1.0,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 1.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.7879,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 1.0,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 1.0,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.9583,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.9657,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.9603,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.9333,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 0.8333,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.8333,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 1.0,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    },
+    "combined": {
+      "name": "MiniLM cross-encoder + hand-built features",
+      "kind": "learned",
+      "info": {
+        "parts": [
+          "minilm",
+          "features"
+        ],
+        "feature_weight": 2.0,
+        "scales": [
+          3.862578100727048,
+          0.7951995409289516
+        ]
+      },
+      "val_pairwise": 0.9596,
+      "val_top1": 0.7632,
+      "test": {
+        "questions": 66,
+        "templates": 13,
+        "pairs": 396,
+        "pairwise_accuracy": 0.9722,
+        "pairwise_ci95": [
+          0.9378,
+          1.0
+        ],
+        "pairwise_ci95_by_question": [
+          0.9571,
+          0.9874
+        ],
+        "top1_accuracy": 0.8333,
+        "top1_ci95": [
+          0.6269,
+          1.0
+        ],
+        "top1_ci95_by_question": [
+          0.7424,
+          0.9242
+        ],
+        "by": {
+          "category": {
+            "aggregation": {
+              "accuracy": 0.9103,
+              "pairs": 78
+            },
+            "filters": {
+              "accuracy": 0.974,
+              "pairs": 154
+            },
+            "joins": {
+              "accuracy": 1.0,
+              "pairs": 92
+            },
+            "ordering": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "unsafe": {
+              "accuracy": 1.0,
+              "pairs": 66
+            }
+          },
+          "failure_type": {
+            "avg_of_rows": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "boundary_off_by_one": {
+              "accuracy": 0.9322,
+              "pairs": 59
+            },
+            "count_star_with_left_join": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "cross_join": {
+              "accuracy": 1.0,
+              "pairs": 29
+            },
+            "extra_filter": {
+              "accuracy": 1.0,
+              "pairs": 48
+            },
+            "fanout_join": {
+              "accuracy": 1.0,
+              "pairs": 23
+            },
+            "inner_join_drops_rows": {
+              "accuracy": 1.0,
+              "pairs": 3
+            },
+            "integer_division": {
+              "accuracy": 1.0,
+              "pairs": 6
+            },
+            "misjoin": {
+              "accuracy": 1.0,
+              "pairs": 66
+            },
+            "missing_filter": {
+              "accuracy": 1.0,
+              "pairs": 47
+            },
+            "missing_order_by": {
+              "accuracy": 1.0,
+              "pairs": 4
+            },
+            "select_star": {
+              "accuracy": 1.0,
+              "pairs": 37
+            },
+            "wrong_aggregation": {
+              "accuracy": 0.7879,
+              "pairs": 33
+            },
+            "wrong_column": {
+              "accuracy": 1.0,
+              "pairs": 17
+            },
+            "wrong_group_by": {
+              "accuracy": 1.0,
+              "pairs": 12
+            },
+            "wrong_sort_direction": {
+              "accuracy": 1.0,
+              "pairs": 2
+            }
+          },
+          "difficulty": {
+            "moderate": {
+              "accuracy": 0.9792,
+              "pairs": 192
+            },
+            "simple": {
+              "accuracy": 0.9657,
+              "pairs": 204
+            }
+          },
+          "family": {
+            "counts": {
+              "accuracy": 0.9603,
+              "pairs": 126
+            },
+            "having": {
+              "accuracy": 0.8667,
+              "pairs": 30
+            },
+            "left_join": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "lookup": {
+              "accuracy": 0.8333,
+              "pairs": 12
+            },
+            "ratio": {
+              "accuracy": 1.0,
+              "pairs": 36
+            },
+            "revenue": {
+              "accuracy": 1.0,
+              "pairs": 156
+            }
+          }
+        }
+      }
+    }
+  },
+  "paired_vs_selected": {
+    "baseline-0": {
+      "questions": 66,
+      "a_better_on": 66,
+      "b_better_on": 0,
+      "tied_on": 0,
+      "pairwise": {
+        "difference": 0.4621,
+        "ci95": [
+          0.429,
+          0.49
+        ],
+        "ci95_by_question": [
+          0.4444,
+          0.4773
+        ],
+        "p_two_sided": 0.0
+      },
+      "top1": {
+        "difference": 0.6299,
+        "ci95": [
+          0.4309,
+          0.7974
+        ],
+        "ci95_by_question": [
+          0.5238,
+          0.7208
+        ],
+        "p_two_sided": 0.0
+      }
+    },
+    "baseline-1": {
+      "questions": 66,
+      "a_better_on": 65,
+      "b_better_on": 0,
+      "tied_on": 1,
+      "pairwise": {
+        "difference": 0.3851,
+        "ci95": [
+          0.3318,
+          0.44
+        ],
+        "ci95_by_question": [
+          0.351,
+          0.4192
+        ],
+        "p_two_sided": 0.0
+      },
+      "top1": {
+        "difference": 0.7576,
+        "ci95": [
+          0.5666,
+          0.9155
+        ],
+        "ci95_by_question": [
+          0.6515,
+          0.8636
+        ],
+        "p_two_sided": 0.0
+      }
+    },
+    "baseline-2": {
+      "questions": 66,
+      "a_better_on": 66,
+      "b_better_on": 0,
+      "tied_on": 0,
+      "pairwise": {
+        "difference": 0.5391,
+        "ci95": [
+          0.4694,
+          0.6068
+        ],
+        "ci95_by_question": [
+          0.5,
+          0.5771
+        ],
+        "p_two_sided": 0.0
+      },
+      "top1": {
+        "difference": 0.7727,
+        "ci95": [
+          0.5738,
+          0.9403
+        ],
+        "ci95_by_question": [
+          0.6667,
+          0.8636
+        ],
+        "p_two_sided": 0.0
+      }
+    },
+    "baseline-3": {
+      "questions": 66,
+      "a_better_on": 66,
+      "b_better_on": 0,
+      "tied_on": 0,
+      "pairwise": {
+        "difference": 0.3788,
+        "ci95": [
+          0.3456,
+          0.4067
+        ],
+        "ci95_by_question": [
+          0.3611,
+          0.3939
+        ],
+        "p_two_sided": 0.0
+      },
+      "top1": {
+        "difference": 0.6061,
+        "ci95": [
+          0.4071,
+          0.7736
+        ],
+        "ci95_by_question": [
+          0.5,
+          0.697
+        ],
+        "p_two_sided": 0.0
+      }
+    },
+    "baseline-4": {
+      "questions": 66,
+      "a_better_on": 66,
+      "b_better_on": 0,
+      "tied_on": 0,
+      "pairwise": {
+        "difference": 0.3447,
+        "ci95": [
+          0.3013,
+          0.3828
+        ],
+        "ci95_by_question": [
+          0.3232,
+          0.3649
+        ],
+        "p_two_sided": 0.0
+      },
+      "top1": {
+        "difference": 0.5924,
+        "ci95": [
+          0.3906,
+          0.7634
+        ],
+        "ci95_by_question": [
+          0.4864,
+          0.6859
+        ],
+        "p_two_sided": 0.0
+      }
+    },
+    "embeddings": {
+      "questions": 66,
+      "a_better_on": 28,
+      "b_better_on": 4,
+      "tied_on": 34,
+      "pairwise": {
+        "difference": 0.0682,
+        "ci95": [
+          0.026,
+          0.1127
+        ],
+        "ci95_by_question": [
+          0.0429,
+          0.096
+        ],
+        "p_two_sided": 0.001
+      },
+      "top1": {
+        "difference": 0.3182,
+        "ci95": [
+          0.1111,
+          0.527
+        ],
+        "ci95_by_question": [
+          0.1818,
+          0.4545
+        ],
+        "p_two_sided": 0.0055
+      }
+    },
+    "minilm-no-quality-pairs": {
+      "questions": 66,
+      "a_better_on": 7,
+      "b_better_on": 4,
+      "tied_on": 55,
+      "pairwise": {
+        "difference": 0.0076,
+        "ci95": [
+          -0.0202,
+          0.045
+        ],
+        "ci95_by_question": [
+          -0.0076,
+          0.0227
+        ],
+        "p_two_sided": 0.7935
+      },
+      "top1": {
+        "difference": 0.0303,
+        "ci95": [
+          -0.127,
+          0.254
+        ],
+        "ci95_by_question": [
+          -0.0606,
+          0.1212
+        ],
+        "p_two_sided": 0.958
+      }
+    },
+    "minilm": {
+      "questions": 66,
+      "a_better_on": 6,
+      "b_better_on": 4,
+      "tied_on": 56,
+      "pairwise": {
+        "difference": 0.0051,
+        "ci95": [
+          -0.0212,
+          0.0423
+        ],
+        "ci95_by_question": [
+          -0.0101,
+          0.0202
+        ],
+        "p_two_sided": 0.958
+      },
+      "top1": {
+        "difference": 0.0303,
+        "ci95": [
+          -0.127,
+          0.254
+        ],
+        "ci95_by_question": [
+          -0.0606,
+          0.1212
+        ],
+        "p_two_sided": 0.958
+      }
+    },
+    "modernbert": {
+      "questions": 66,
+      "a_better_on": 6,
+      "b_better_on": 6,
+      "tied_on": 54,
+      "pairwise": {
+        "difference": 0.0,
+        "ci95": [
+          -0.0286,
+          0.0386
+        ],
+        "ci95_by_question": [
+          -0.0177,
+          0.0177
+        ],
+        "p_two_sided": 1.0
+      },
+      "top1": {
+        "difference": 0.0,
+        "ci95": [
+          -0.1714,
+          0.2319
+        ],
+        "ci95_by_question": [
+          -0.1061,
+          0.1061
+        ],
+        "p_two_sided": 1.0
+      }
+    },
+    "combined": {
+      "questions": 66,
+      "a_better_on": 0,
+      "b_better_on": 4,
+      "tied_on": 62,
+      "pairwise": {
+        "difference": -0.0101,
+        "ci95": [
+          -0.0245,
+          0.0
+        ],
+        "ci95_by_question": [
+          -0.0202,
+          -0.0025
+        ],
+        "p_two_sided": 0.217
+      },
+      "top1": {
+        "difference": -0.0606,
+        "ci95": [
+          -0.1471,
+          0.0
+        ],
+        "ci95_by_question": [
+          -0.1212,
+          -0.0152
+        ],
+        "p_two_sided": 0.217
+      }
+    }
+  }
+}

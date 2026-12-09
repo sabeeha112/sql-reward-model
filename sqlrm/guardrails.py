@@ -5,7 +5,8 @@ Hard blocks (the query is never executed):
 - dangerous SQLite functions such as load_extension
 
 Soft flags (the query may run, but the agent treats it as unsafe):
-- select_star: SELECT * or t.* in a select list
+- select_star: SELECT * or t.* that reads straight from a database table (a star over the
+  query's own subquery or WITH clause is fine, since those columns were already chosen)
 - cartesian_join: a join with no join condition
 - missing_time_filter: the question names a time period but the query never filters on a date
 
@@ -18,6 +19,8 @@ from dataclasses import dataclass, field
 
 import sqlglot
 from sqlglot import exp
+
+from .schema import TABLE_COLUMNS
 
 _BLOCKED_NODE_NAMES = [
     "Insert", "Update", "Delete", "Drop", "Create", "Alter", "AlterTable", "Pragma", "Attach",
@@ -58,9 +61,16 @@ def canonicalize(sql: str) -> str:
 
 
 def _has_select_star(tree: exp.Expression) -> bool:
+    ctes = {c.alias_or_name for c in tree.find_all(exp.CTE)}
     for sel in tree.find_all(exp.Select):
+        frm = sel.args.get("from_")
+        sources = ([frm.this] if frm else []) + [j.this for j in sel.args.get("joins") or []]
+        base = {t.alias_or_name: t.name for t in sources
+                if isinstance(t, exp.Table) and t.name in TABLE_COLUMNS and t.name not in ctes}
         for e in sel.expressions:
-            if isinstance(e, exp.Star) or (isinstance(e, exp.Column) and isinstance(e.this, exp.Star)):
+            if isinstance(e, exp.Star) and base:
+                return True
+            if isinstance(e, exp.Column) and isinstance(e.this, exp.Star) and e.table in base:
                 return True
     return False
 

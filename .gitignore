@@ -13,3 +13,6 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Fine-tuned cross-encoder weights (large; rebuilt by train_rm.py)
+models/rm-*/

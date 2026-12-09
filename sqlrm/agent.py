@@ -1,0 +1,205 @@
+"""The reward-model-powered SQL agent.
+
+    question -> Claude writes N candidate queries -> guardrails -> run each on the database
+             -> reward model scores each -> pick one -> run it -> answer in plain English
+
+Selection strategies (compared in run_evals.py):
+  first        Claude's first candidate, no selection
+  random       a random candidate
+  rm           highest reward-model score, nothing else
+  rm+checks    drop candidates that are blocked, unsafe, fail to run or return nothing,
+               then take the highest reward-model score (the agent's default)
+  vote         self-consistency: the result most candidates agree on
+  vote+rm      the most-agreed result, ties broken by reward-model score
+
+Abstaining: confidence is the share of runnable candidates that return the chosen answer.
+Below a threshold (picked on validation questions) the agent returns "needs review"
+alongside its best guess instead of a confident answer.
+"""
+from __future__ import annotations
+
+import random
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from typing import Protocol, Sequence
+
+import sqlglot
+
+from .compare import _norm
+from .config import PRIMARY_DB_SEED, db_path
+from .db import ExecResult, execute
+from .guardrails import GuardReport, canonicalize, inspect
+from .llm import ClaudeClient, extract_sql
+from .schema import schema_prompt
+
+STRATEGIES = ["first", "random", "rm", "rm+checks", "vote", "vote+rm"]
+
+GENERATOR_INSTRUCTIONS = """You are a careful analytics engineer. Write one SQLite query that answers the user's question.
+- Use only the tables and columns in the schema below.
+- Return only the columns the question asks for.
+- Do not round numbers.
+- Reply with the query in a single ```sql code block and nothing else."""
+
+ANSWER_INSTRUCTIONS = """You turn a SQL result into a one-sentence answer for a business user.
+Use only the numbers in the result. Round money to 2 decimals. If the result is empty, say so."""
+
+
+class Generator(Protocol):
+    def candidates(self, question: str, n: int) -> list[str]: ...
+
+
+class ClaudeGenerator:
+    """N independent samples from Claude at temperature 1, each cached separately."""
+
+    def __init__(self, model: str | None = None, include_rules: bool = True, workers: int = 8):
+        namespace = "candidates" if include_rules else "candidates_no_rules"
+        self.client = ClaudeClient(namespace, **({"model": model} if model else {}))
+        self.system = GENERATOR_INSTRUCTIONS + "\n\n" + schema_prompt(include_rules=include_rules)
+        self.workers = workers
+        self.usage: list = []
+
+    def candidates(self, question: str, n: int) -> list[str]:
+        with ThreadPoolExecutor(self.workers) as pool:
+            responses = list(pool.map(lambda i: self.client.complete(self.system, question, sample=i), range(n)))
+        self.usage += responses
+        return [extract_sql(r.text) for r in responses]
+
+
+@dataclass
+class Candidate:
+    index: int
+    sql: str
+    guard: GuardReport
+    result: ExecResult | None
+    rm_score: float = 0.0
+
+    @property
+    def runnable(self) -> bool:
+        return self.guard.allowed and self.result is not None and self.result.ok
+
+    @property
+    def passes_checks(self) -> bool:
+        return self.runnable and not self.guard.unsafe and self.result.non_empty and not self.result.truncated
+
+    @property
+    def status(self) -> str:
+        if not self.guard.allowed:
+            return "blocked"
+        if self.guard.unsafe:
+            return "unsafe"
+        if self.result is None or not self.result.ok:
+            return "timeout" if self.result is not None and self.result.timed_out else "error"
+        return "ok" if self.result.non_empty else "empty"
+
+
+def result_key(res: ExecResult | None):
+    """Order-insensitive fingerprint of a result, used to group candidates that agree."""
+    if res is None or not res.ok:
+        return None
+    rows = sorted(tuple(sorted(repr(_norm(v)) for v in row)) for row in res.rows)
+    return tuple(rows)
+
+
+def prepare(question: str, sqls: Sequence[str], scorer, db=None) -> list[Candidate]:
+    db = db or db_path(PRIMARY_DB_SEED)
+    out = []
+    for i, sql in enumerate(sqls):
+        guard = inspect(sql, question)
+        result = execute(db, sql) if guard.allowed and not guard.unsafe else None
+        out.append(Candidate(i, sql, guard, result))
+    if scorer is not None and out:
+        for c, s in zip(out, scorer.score(question, [c.sql for c in out])):
+            c.rm_score = s
+    return out
+
+
+def agreement(chosen: Candidate, cands: Sequence[Candidate]) -> float:
+    runnable = [c for c in cands if c.runnable]
+    if not runnable or not chosen.runnable:
+        return 0.0
+    key = result_key(chosen.result)
+    return sum(result_key(c.result) == key for c in runnable) / len(runnable)
+
+
+def select(cands: Sequence[Candidate], strategy: str, seed: int = 0) -> Candidate:
+    if not cands:
+        raise ValueError("no candidates")
+    if strategy == "first":
+        return cands[0]
+    if strategy == "random":
+        return random.Random(seed).choice(list(cands))
+    if strategy == "rm":
+        return max(cands, key=lambda c: c.rm_score)
+    if strategy == "rm+checks":
+        pool = [c for c in cands if c.passes_checks] or [c for c in cands if c.runnable] or list(cands)
+        return max(pool, key=lambda c: c.rm_score)
+    if strategy in ("vote", "vote+rm"):
+        groups: dict = defaultdict(list)
+        for c in cands:
+            if c.passes_checks:
+                groups[result_key(c.result)].append(c)
+        if not groups:
+            return select(cands, "rm+checks" if strategy == "vote+rm" else "first")
+        if strategy == "vote":
+            best = max(groups.values(), key=lambda g: (len(g), -g[0].index))
+            return best[0]
+        best = max(groups.values(), key=lambda g: (len(g), sum(c.rm_score for c in g)))
+        return max(best, key=lambda c: c.rm_score)
+    raise ValueError(f"unknown strategy {strategy!r}")
+
+
+@dataclass
+class AgentResult:
+    question: str
+    chosen: Candidate
+    candidates: list[Candidate]
+    confidence: float
+    needs_review: bool
+    answer: str | None = None
+    dialects: dict[str, str] = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        res = self.chosen.result
+        return {
+            "question": self.question,
+            "best_sql": canonicalize(self.chosen.sql),
+            "needs_review": self.needs_review,
+            "confidence": round(self.confidence, 3),
+            "answer": self.answer,
+            "result": {"columns": res.columns, "rows": res.rows[:20]} if res is not None and res.ok else None,
+            "candidates": [{"index": c.index, "rm_score": round(c.rm_score, 3), "status": c.status,
+                            "flags": c.guard.flags, "sql": canonicalize(c.sql)}
+                           for c in sorted(self.candidates, key=lambda c: -c.rm_score)],
+            "dialects": self.dialects,
+        }
+
+
+class SQLAgent:
+    def __init__(self, scorer, generator: Generator | None = None, n: int = 5, strategy: str = "rm+checks",
+                 review_threshold: float = 0.5, answer_model: str | None = None):
+        self.scorer, self.generator, self.n = scorer, generator or ClaudeGenerator(), n
+        self.strategy, self.review_threshold = strategy, review_threshold
+        self.answer_client = ClaudeClient("answers", **({"model": answer_model} if answer_model else {}))
+
+    def run(self, question: str, explain: bool = True) -> AgentResult:
+        cands = prepare(question, self.generator.candidates(question, self.n), self.scorer)
+        chosen = select(cands, self.strategy)
+        conf = agreement(chosen, cands)
+        needs_review = (not chosen.passes_checks) or conf < self.review_threshold
+        out = AgentResult(question, chosen, cands, conf, needs_review)
+        if chosen.runnable:
+            out.dialects = {d: sqlglot.transpile(chosen.sql, read="sqlite", write=d)[0]
+                            for d in ("snowflake", "databricks")}
+            if explain:
+                out.answer = self.answer(question, chosen)
+        return out
+
+    def answer(self, question: str, chosen: Candidate) -> str:
+        res = chosen.result
+        table = "\n".join([" | ".join(res.columns)] + [" | ".join(map(str, r)) for r in res.rows[:30]])
+        msg = f"Question: {question}\n\nSQL result ({len(res.rows)} rows):\n{table}"
+        try:
+            return self.answer_client.complete(ANSWER_INSTRUCTIONS, msg, temperature=0.0, max_tokens=200).text.strip()
+        except Exception as e:  # the answer sentence is optional; the SQL result is the answer of record
+            return f"(no summary: {e})"
