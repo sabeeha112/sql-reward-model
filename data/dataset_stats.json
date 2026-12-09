@@ -7,9 +7,9 @@
     "val": 38
   },
   "templates_by_split": {
-    "val": 8,
     "train": 32,
-    "test": 13
+    "test": 13,
+    "val": 8
   },
   "examples_by_family": {
     "revenue": 109,
@@ -20,8 +20,8 @@
     "lookup": 18
   },
   "examples_by_difficulty": {
-    "moderate": 116,
-    "simple": 131,
+    "moderate": 118,
+    "simple": 129,
     "challenging": 20
   },
   "bad_variants": 1579,
@@ -29,39 +29,39 @@
   "bad_by_category": {
     "unsafe": 267,
     "joins": 417,
-    "aggregation": 284,
-    "filters": 568,
+    "aggregation": 285,
+    "filters": 567,
     "ordering": 43
   },
   "bad_by_failure_type": {
     "select_star": 140,
-    "misjoin": 301,
+    "misjoin": 300,
     "wrong_group_by": 66,
-    "extra_filter": 170,
+    "extra_filter": 171,
     "wrong_aggregation": 120,
     "cross_join": 127,
-    "missing_filter": 220,
+    "missing_filter": 218,
     "wrong_column": 72,
     "boundary_off_by_one": 178,
     "missing_order_by": 20,
     "wrong_sort_direction": 23,
     "avg_of_rows": 7,
-    "fanout_join": 103,
+    "fanout_join": 102,
     "integer_division": 8,
-    "inner_join_drops_rows": 11,
-    "count_star_with_left_join": 6,
-    "left_join_filter_in_where": 2,
+    "inner_join_drops_rows": 12,
+    "count_star_with_left_join": 7,
+    "left_join_filter_in_where": 3,
     "missing_distinct": 5
   },
   "bad_by_quality": {
-    "unsafe": 267,
-    "wrong": 1312
+    "unsafe": 262,
+    "wrong": 1317
   },
   "share_bad_longer_than_good": 0.414,
-  "share_bad_shorter_than_good": 0.559,
+  "share_bad_shorter_than_good": 0.558,
   "mutations_generated_by_type": {
-    "missing_filter": 512,
-    "extra_filter": 433,
+    "missing_filter": 510,
+    "extra_filter": 435,
     "boundary_off_by_one": 489,
     "wrong_aggregation": 203,
     "wrong_column": 124,
@@ -74,17 +74,20 @@
     "avg_of_rows": 30,
     "fanout_join": 112,
     "integer_division": 21,
-    "inner_join_drops_rows": 17,
-    "count_star_with_left_join": 6,
-    "left_join_filter_in_where": 5,
+    "count_star_with_left_join": 8,
+    "inner_join_drops_rows": 19,
+    "left_join_filter_in_where": 7,
     "missing_distinct": 5
   },
   "mutations_dropped_as_still_correct": {
-    "extra_filter": 51,
+    "extra_filter": 52,
     "boundary_off_by_one": 73,
     "misjoin": 1,
     "missing_filter": 10,
     "fanout_join": 5,
+    "count_star_with_left_join": 1,
+    "inner_join_drops_rows": 1,
+    "left_join_filter_in_where": 1,
     "wrong_column": 2,
     "integer_division": 5
   },

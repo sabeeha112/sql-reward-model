@@ -1,0 +1,5 @@
+{
+  "agent_scorer": "MiniLM cross-encoder + Claude pairs",
+  "chosen_on": "val",
+  "rule": "best rm+checks accuracy at N=8, ties broken by real-pair accuracy"
+}

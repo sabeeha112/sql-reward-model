@@ -16,3 +16,5 @@ venv/
 
 # Fine-tuned cross-encoder weights (large; rebuilt by train_rm.py)
 models/rm-*/
+# ...except the agent's reward model (43 MB), so ask.py works without retraining
+!models/rm-minilm-claude-lr3e-05/

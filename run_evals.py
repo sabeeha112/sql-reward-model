@@ -1,21 +1,27 @@
-"""End-to-end evaluation of the RM-powered SQL agent on held-out test questions.
+"""End-to-end evaluation of the RM-powered SQL agent.
 
-    python run_evals.py --n 50                    # uses cached Claude replies; calls Claude only on a miss
-    SQLRM_LLM_MODE=replay python run_evals.py     # never calls Claude (needs the committed cache)
-    python run_evals.py --from-records            # recompute every number from results/e2e_candidates.jsonl,
+    python run_evals.py --n 50                    # test questions; calls Claude only for replies not cached
+    python run_evals.py --split val               # validation questions (used to choose the agent's reward model)
+    SQLRM_LLM_MODE=replay python run_evals.py     # never call Claude (uses the committed cache)
+    python run_evals.py --from-records            # recompute every number from the saved records,
                                                   # with no Claude key and no trained models
 
-Reports (results/e2e_eval.md):
-  1. Execution stats for Claude's candidates: runs, errors, unsafe, empty, correct
-  2. Reward-model accuracy on Claude's real mistakes: (correct, wrong) pairs from the same question
-  3. End-to-end QA accuracy per selection strategy at N = 1, 2, 4, 8 candidates, with the oracle ceiling
-  4. Abstaining: accuracy on answered questions against the share answered
-  5. Consistency: same answer across two independent runs, and across two wordings of a question
-  6. Context ablation: the same pipeline when the prompt has no business rules
-  7. Cost and latency
+Candidate pools (all from claude-haiku-5-5)
+  standard  8 independent samples with the normal prompt. A strong model repeats itself,
+            so this pool shows what you get with no selection.
+  run A     the agent's pool: 4 independent samples + 4 from one "write 4 different
+            queries" call. The alternatives give the reward model something to choose from.
+  run B     a second, independent agent run (different samples and a different
+            "different queries" call), for consistency
+  no rules  run A's recipe with the business rules removed from the prompt
+  wording   run A's recipe on the template's other wording of the question
 
-"Correct" means the query's result matches the reference query's result on all three
-database copies (test-suite accuracy, see sqlrm/compare.py).
+Reports (results/e2e_<split>.md)
+  1. Execution stats; 2. reward-model accuracy on Claude's real mistakes;
+  3. end-to-end accuracy by selection strategy and pool size; 4. abstaining;
+  5. consistency across runs and wordings; 6. context ablation; 7. cost and latency.
+
+"Correct" means the result matches the reference on all three database copies.
 """
 from __future__ import annotations
 
@@ -27,26 +33,30 @@ from collections import Counter, defaultdict
 from statistics import mean
 
 from sqlrm import dataset
-from sqlrm.agent import ClaudeGenerator, agreement, prepare, result_key, select
+from sqlrm.agent import ClaudeGenerator, DiverseGenerator, prepare, result_key, select
 from sqlrm.compare import gold_results, matches_all
 from sqlrm.config import RESULTS_DIR
-from sqlrm.db import ensure_dbs
+from sqlrm.db import ensure_dbs, execute
 from sqlrm.guardrails import canonicalize
-from sqlrm.llm import ClaudeClient, extract_sql
+from sqlrm.llm import ClaudeClient
 from sqlrm.rm_eval import paired, summarize
 from sqlrm.schema import schema_prompt
 from sqlrm.templates import TEMPLATES
 
-RECORDS = RESULTS_DIR / "e2e_candidates.jsonl"
-N_MAX = 8
+N_POOL = 8
 N_GRID = [1, 2, 4, 8]
 PERMUTATIONS = 30
-STRATEGIES = ["first", "rm", "rm+checks", "vote", "vote+rm"]
+STRATEGIES = ["rm", "rm+checks", "vote", "vote+rm"]
 THRESHOLDS = [0.0, 0.25, 0.4, 0.5, 0.6, 0.75, 1.0]
+NAMES = {"standard": "Claude's standard answer (no selection)", "random": "random candidate from the pool",
+         "rm": "reward model only", "rm+checks": "reward model + execution checks (agent default)",
+         "vote": "majority vote on results", "vote+rm": "vote, ties broken by reward model",
+         "oracle": "oracle: best candidate in the pool (ceiling)", "judge": "Claude as judge"}
 
 JUDGE_INSTRUCTIONS = """You review candidate SQL queries written for a business question against a SQLite database.
-Each candidate is shown with the first rows of its result. Pick the candidate that answers the question correctly,
-following the schema notes exactly. Reply with only the candidate number."""
+Each candidate is shown with the first rows of its result. Pick the one candidate that answers the question correctly,
+following the schema notes exactly. If several are equally good, pick the lowest-numbered of them.
+Reply with only that candidate's number, for example: 3"""
 
 
 def log(s: str) -> None:
@@ -54,7 +64,6 @@ def log(s: str) -> None:
 
 
 def other_wording(row: dict) -> str | None:
-    """The same question in the template's other phrasing."""
     tid, idx = row["id"].rsplit("-", 1)
     template = next(t for t in TEMPLATES if t.id == tid)
     if len(template.phrasings) < 2:
@@ -67,106 +76,122 @@ def other_wording(row: dict) -> str | None:
 
 # ------------------------------------------------------------------ collection
 
-def collect(rows, scorers, model, judge_model, log_every=10):
-    """Generate, run, label and score every candidate. Returns one record per question."""
-    dbs = ensure_dbs()
-    with_rules = ClaudeGenerator(model, include_rules=True)
-    no_rules = ClaudeGenerator(model, include_rules=False)
-    judge = ClaudeClient("judge", model=judge_model) if judge_model else None
-    records = []
-    t_rm = []
+class Pools:
+    def __init__(self, model=None):
+        self.std = ClaudeGenerator(model, include_rules=True)
+        self.div = DiverseGenerator(model, include_rules=True)
+        self.std_nr = ClaudeGenerator(model, include_rules=False)
+        self.div_nr = DiverseGenerator(model, include_rules=False)
 
-    def label(row, gold, sqls, question):
-        cands = prepare(question, sqls, None)
-        out = []
-        for c in cands:
-            correct = c.runnable and matches_all(c.sql, gold, dbs, row["ordered"])
-            out.append({"sql": canonicalize(c.sql), "status": c.status, "flags": c.guard.flags,
-                        "correct": bool(correct), "key": repr(result_key(c.result)),
-                        "non_empty": bool(c.result is not None and c.result.ok and c.result.non_empty),
-                        "rows": len(c.result.rows) if c.result is not None and c.result.ok else None,
-                        "exec_ms": round(c.result.elapsed_ms, 2) if c.result is not None else None})
-        for name, scorer in scorers.items():
-            start = time.time()
-            scores = scorer.score(question, [c["sql"] for c in out])
-            t_rm.append((name, (time.time() - start) / max(1, len(out))))
-            for c, s in zip(out, scores):
-                c.setdefault("scores", {})[name] = float(s)
+    def usage(self):
+        return self.std.usage + self.div.usage + self.std_nr.usage + self.div_nr.usage
+
+    def _diverse(self, gen: DiverseGenerator, q: str, call: int) -> list[str]:
+        import re
+
+        r = gen.client.complete(gen.system, q, sample=call, max_tokens=2500)
+        gen.usage.append(r)
+        blocks = re.findall(r"```(?:sql|sqlite)?\s*\n(.*?)```", r.text, flags=re.DOTALL | re.IGNORECASE)
+        return [b.strip().rstrip(";").strip() for b in blocks if b.strip()][:gen.per_call]
+
+    def collect(self, q: str, alt: str | None) -> dict[str, list[str]]:
+        std = self.std.candidates(q, N_POOL)
+        out = {
+            "standard": std,
+            "run_a": std[:4] + self._diverse(self.div, q, 0),
+            "run_b": std[4:8] + self._diverse(self.div, q, 1),
+            "no_rules": self.std_nr.candidates(q, 4) + self._diverse(self.div_nr, q, 0),
+        }
+        if alt:
+            out["wording"] = self.std.candidates(alt, 4) + self._diverse(self.div, alt, 0)
         return out
 
-    for i, row in enumerate(rows, 1):
-        gold = gold_results(row["sql_good"], dbs)
-        rec = {"id": row["id"], "template_id": row["template_id"], "family": row["family"],
-               "difficulty": row["difficulty"], "question": row["question"], "ordered": row["ordered"]}
-        rec["candidates"] = label(row, gold, with_rules.candidates(row["question"], N_MAX), row["question"])
-        rec["no_rules"] = label(row, gold, no_rules.candidates(row["question"], N_MAX), row["question"])
-        alt = other_wording(row)
-        if alt:
-            rec["alt_question"] = alt
-            rec["alt"] = label(row, gold, with_rules.candidates(alt, 4), alt)
-        if judge is not None:
-            rec["judge_pick"] = judge_pick(judge, row["question"], rec["candidates"], dbs)
-        records.append(rec)
-        if i % log_every == 0 or i == len(rows):
-            log(f"  {i}/{len(rows)} questions")
 
-    usage = with_rules.usage + no_rules.usage
-    meta = {
-        "generator_model": with_rules.client.model, "judge_model": judge_model,
-        "claude_calls": len(usage), "claude_calls_live": sum(not u.cached for u in usage),
-        "input_tokens": sum(u.input_tokens for u in usage), "output_tokens": sum(u.output_tokens for u in usage),
-        "cost_usd_if_live": round(sum(u.cost_usd for u in usage), 4),
-        "live_seconds_per_call": round(mean([u.seconds for u in usage if not u.cached]), 2)
-        if any(not u.cached for u in usage) else None,
-        "rm_ms_per_candidate": {n: round(1000 * mean(t for m, t in t_rm if m == n), 2) for n in scorers},
-    }
-    return records, meta
+def label(row, gold, dbs, sqls, question, scorers, timings):
+    cands = prepare(question, sqls, None)
+    out = []
+    for c in cands:
+        correct = c.runnable and matches_all(c.sql, gold, dbs, row["ordered"])
+        out.append({"sql": canonicalize(c.sql), "status": c.status, "flags": c.guard.flags,
+                    "correct": bool(correct), "key": repr(result_key(c.result))})
+    for name, scorer in scorers.items():
+        start = time.time()
+        for c, s in zip(out, scorer.score(question, [c["sql"] for c in out]) if out else []):
+            c.setdefault("scores", {})[name] = float(s)
+        timings[name].append((time.time() - start) / max(1, len(out)))
+    return out
 
 
-def judge_pick(judge: ClaudeClient, question: str, cands: list[dict], dbs) -> int | None:
-    from sqlrm.db import execute
-
+def judge_pick(judge: ClaudeClient, question: str, cands: list[dict], db) -> int | None:
     parts = []
     for i, c in enumerate(cands):
-        preview = "not run (" + c["status"] + ")"
+        preview = f"not run ({c['status']})"
         if c["status"] in ("ok", "empty"):
-            r = execute(dbs[0], c["sql"])
+            r = execute(db, c["sql"])
             preview = "\n".join([" | ".join(r.columns)] + [" | ".join(map(str, row)) for row in r.rows[:5]])
         parts.append(f"Candidate {i}:\n{c['sql']}\nResult (first rows):\n{preview}")
-    user = f"Question: {question}\n\n" + "\n\n".join(parts)
-    reply = judge.complete(JUDGE_INSTRUCTIONS + "\n\n" + schema_prompt(), user,
-                           max_tokens=20, effort="medium").text
-    digits = "".join(ch for ch in reply if ch.isdigit())
-    return int(digits) if digits and int(digits) < len(cands) else None
+    reply = judge.complete(JUDGE_INSTRUCTIONS + "\n\n" + schema_prompt(), f"Question: {question}\n\n" + "\n\n".join(parts),
+                           max_tokens=60, effort="medium").text
+    return parse_pick(reply, len(cands))
+
+
+def parse_pick(reply: str, n: int) -> int | None:
+    """The first candidate number in the reply. (Joining every digit turned "0, 1, 3" into 13.)"""
+    import re
+
+    nums = [int(x) for x in re.findall(r"\d+", reply) if int(x) < n]
+    return nums[0] if nums else None
+
+
+def collect(rows, scorers, model, judge_model):
+    dbs = ensure_dbs()
+    pools = Pools(model)
+    judge = ClaudeClient("judge", model=judge_model) if judge_model else None
+    timings = defaultdict(list)
+    records = []
+    for i, row in enumerate(rows, 1):
+        gold = gold_results(row["sql_good"], dbs)
+        alt = other_wording(row)
+        sqls = pools.collect(row["question"], alt)
+        rec = {k: row[k] for k in ("id", "template_id", "family", "difficulty", "question", "ordered", "split")}
+        rec["alt_question"] = alt
+        for pool, cands in sqls.items():
+            q = alt if pool == "wording" else row["question"]
+            rec[pool] = label(row, gold, dbs, cands, q, scorers, timings)
+        if judge is not None:
+            rec["judge_pick"] = judge_pick(judge, row["question"], rec["run_a"], dbs[0])
+        records.append(rec)
+        if i % 10 == 0 or i == len(rows):
+            log(f"  {i}/{len(rows)} questions")
+    usage = pools.usage()
+    live = [u for u in usage if not u.cached]
+    meta = {
+        "generator_model": pools.std.client.model, "judge_model": judge_model,
+        "claude_calls": len(usage), "claude_calls_live": len(live),
+        "input_tokens": sum(u.input_tokens for u in usage), "output_tokens": sum(u.output_tokens for u in usage),
+        "cost_usd_if_live": round(sum(u.cost_usd for u in usage), 4),
+        "live_seconds_per_call": round(mean(u.seconds for u in live), 2) if live else None,
+        "rm_ms_per_candidate": {n: round(1000 * mean(t), 2) for n, t in timings.items()},
+    }
+    return records, meta
 
 
 # ------------------------------------------------------------------ metrics
 
 class _C:
-    """A labeled candidate, shaped like agent.Candidate for select()."""
+    """A labeled candidate, shaped like agent.Candidate so agent.select() can run on saved records."""
 
     def __init__(self, i, d, scorer):
-        self.index, self.d = i, d
-        self.sql, self.correct = d["sql"], d["correct"]
-        self.rm_score = d["scores"].get(scorer, 0.0)
-        self.status = d["status"]
-        self.key = d["key"]
+        self.index, self.d, self.sql, self.correct = i, d, d["sql"], d["correct"]
+        self.rm_score = d.get("scores", {}).get(scorer, 0.0)
+        self.status, self.key = d["status"], d["key"]
 
-    @property
-    def runnable(self):
-        return self.status in ("ok", "empty")
-
-    @property
-    def passes_checks(self):
-        return self.status == "ok"
-
-    @property
-    def result(self):
-        return self
+    runnable = property(lambda self: self.status in ("ok", "empty"))
+    passes_checks = property(lambda self: self.status == "ok")
+    result = property(lambda self: self)
 
 
 def _select(cands, strategy, seed=0):
-    """agent.select over labeled records (results compared through their saved fingerprints)."""
     import sqlrm.agent as agent_mod
 
     original = agent_mod.result_key
@@ -184,39 +209,46 @@ def _agreement(chosen, cands):
     return sum(c.key == chosen.key for c in runnable) / len(runnable)
 
 
-def e2e(records, field, scorer, n_grid=N_GRID, perms=PERMUTATIONS):
-    """Accuracy of each strategy for each N, averaged over random orderings of the candidates."""
-    acc = {s: {n: [] for n in n_grid} for s in STRATEGIES + ["oracle"]}
-    per_q = {s: [] for s in STRATEGIES + ["oracle"]}  # at N = max, for paired comparisons
+def e2e(records, pool, scorer, perms=PERMUTATIONS):
+    """Accuracy of each strategy for each pool size, averaged over random subsets of the pool."""
+    acc = {s: {n: [] for n in N_GRID} for s in ["random"] + STRATEGIES + ["oracle"]}
+    per_q = defaultdict(list)
     for rec in records:
-        cands = [_C(i, d, scorer) for i, d in enumerate(rec[field])]
+        cands = [_C(i, d, scorer) for i, d in enumerate(rec[pool])]
+        if not cands:
+            continue
         rng = random.Random(rec["id"])
         orders = [rng.sample(range(len(cands)), len(cands)) for _ in range(perms)]
-        for n in n_grid:
+        for n in N_GRID:
             hits = defaultdict(list)
             for order in orders:
                 subset = [cands[i] for i in order[:n]]
+                hits["random"].append(subset[0].correct)
                 for s in STRATEGIES:
                     hits[s].append(_select(subset, s).correct)
                 hits["oracle"].append(any(c.correct for c in subset))
             for s, h in hits.items():
                 acc[s][n].append(mean(h))
-                if n == n_grid[-1]:
+                if n == N_GRID[-1]:
                     per_q[s].append(mean(h))
-    table = {s: {n: round(mean(v), 4) for n, v in d.items()} for s, d in acc.items()}
+    table = {s: {n: round(mean(v), 4) for n, v in d.items() if v} for s, d in acc.items()}
     return table, per_q
 
 
-def paired_strategy(records, per_q, a, b, n_boot=4000, seed=0):
-    """Paired bootstrap (resampling templates) of strategy a minus strategy b at the largest N."""
+def standard_accuracy(records, pool="standard", k=None):
+    vals = [mean(c["correct"] for c in rec[pool][:k]) for rec in records if rec[pool]]
+    return round(mean(vals), 4), vals
+
+
+def paired_diff(records, a_vals, b_vals, n_boot=4000, seed=0):
+    """Paired bootstrap of mean(a - b), resampling templates."""
     import numpy as np
 
     templates = sorted({r["template_id"] for r in records})
     pos = {t: i for i, t in enumerate(templates)}
-    diff = np.zeros(len(templates))
-    count = np.zeros(len(templates))
-    for rec, x, y in zip(records, per_q[a], per_q[b]):
-        diff[pos[rec["template_id"]]] += x - y
+    diff, count = np.zeros(len(templates)), np.zeros(len(templates))
+    for rec, a, b in zip(records, a_vals, b_vals):
+        diff[pos[rec["template_id"]]] += a - b
         count[pos[rec["template_id"]]] += 1
     pick = np.random.default_rng(seed).integers(0, len(templates), size=(n_boot, len(templates)))
     stats = diff[pick].sum(1) / count[pick].sum(1)
@@ -224,80 +256,106 @@ def paired_strategy(records, per_q, a, b, n_boot=4000, seed=0):
             "ci95": [round(float(np.percentile(stats, 2.5)), 4), round(float(np.percentile(stats, 97.5)), 4)]}
 
 
-def real_pairs(records, scorer_names):
-    """(correct, wrong) candidate pairs from the same question, scored by each scorer."""
-    scored = {name: [] for name in scorer_names}
-    n_questions = 0
+def real_pairs(records, scorer_names, pool="run_a"):
+    scored = {n: [] for n in scorer_names}
+    questions = 0
     for rec in records:
         uniq = {}
-        for c in rec["candidates"]:
+        for c in rec[pool]:
             uniq.setdefault(c["sql"], c)
         good = [c for c in uniq.values() if c["correct"]]
         bad = [c for c in uniq.values() if not c["correct"]]
         if not good or not bad:
             continue
-        n_questions += 1
+        questions += 1
         for name in scorer_names:
-            for g in good:
-                scored[name].append({"id": f"{rec['id']}|{g['sql'][:40]}", "template_id": rec["template_id"],
-                                     "family": rec["family"], "difficulty": rec["difficulty"],
-                                     "good": g["scores"][name], "bad": [b["scores"][name] for b in bad],
+            for j, g in enumerate(good):
+                scored[name].append({"id": f"{rec['id']}|{j}", "template_id": rec["template_id"], "family": rec["family"],
+                                     "difficulty": rec["difficulty"], "good": g["scores"][name],
+                                     "bad": [b["scores"][name] for b in bad],
                                      "bad_meta": [{"category": b["status"], "failure_type": b["status"],
                                                    "quality": b["status"]} for b in bad]})
-    return scored, n_questions
+    return scored, questions
+
+
+class _Agree:
+    """Do two chosen candidates give the same answer? Compared the way correctness is judged:
+    same rows, ignoring column names and row order, and allowing extra columns on either side."""
+
+    def __init__(self):
+        from sqlrm.config import PRIMARY_DB_SEED, db_path
+
+        self.db, self.cache = db_path(PRIMARY_DB_SEED), {}
+
+    def result(self, sql):
+        if sql not in self.cache:
+            self.cache[sql] = execute(self.db, sql)
+        return self.cache[sql]
+
+    def __call__(self, a, b) -> bool:
+        from sqlrm.compare import results_match
+
+        if not (a.runnable and b.runnable):
+            return False
+        if a.key == b.key:
+            return True
+        ra, rb = self.result(a.sql), self.result(b.sql)
+        return results_match(ra, rb, ordered=False) or results_match(rb, ra, ordered=False)
 
 
 def consistency(records, scorer):
-    """Two independent runs (candidates 0-3 vs 4-7) and two wordings (main 0-3 vs alternate)."""
+    agree = _Agree()
     out = {}
-    for s in ["first", "rm+checks", "vote", "vote+rm"]:
-        same_runs, same_wording, both_right = [], [], []
+
+    def std(rec, pool):
+        return _C(0, rec[pool][0], scorer)
+
+    runs = [agree(std(r, "standard"), _C(4, r["standard"][4], scorer)) for r in records if len(r["standard"]) > 4]
+    words = [agree(std(r, "standard"), std(r, "wording")) for r in records if r.get("wording")]
+    out["standard"] = {"same_answer_two_runs": round(mean(runs), 4),
+                       "same_answer_two_wordings": round(mean(words), 4) if words else None}
+    for s in ["rm+checks", "vote", "vote+rm"]:
+        runs, words = [], []
         for rec in records:
-            cands = [_C(i, d, scorer) for i, d in enumerate(rec["candidates"])]
-            run_a, run_b = cands[:4], cands[4:8]
-            pick_a = _select(run_a if s != "first" else run_a[:1], s)
-            pick_b = _select(run_b if s != "first" else run_b[:1], s)
-            same_runs.append(pick_a.runnable and pick_b.runnable and pick_a.key == pick_b.key)
-            both_right.append(pick_a.correct and pick_b.correct)
-            if "alt" in rec:
-                alt = [_C(i, d, scorer) for i, d in enumerate(rec["alt"])]
-                pick_alt = _select(alt if s != "first" else alt[:1], s)
-                same_wording.append(pick_a.runnable and pick_alt.runnable and pick_a.key == pick_alt.key)
-        out[s] = {"same_answer_two_runs": round(mean(same_runs), 4),
-                  "same_answer_two_wordings": round(mean(same_wording), 4) if same_wording else None,
-                  "both_runs_correct": round(mean(both_right), 4), "questions": len(records),
-                  "questions_with_two_wordings": len(same_wording)}
+            a = _select([_C(i, d, scorer) for i, d in enumerate(rec["run_a"])], s)
+            b = _select([_C(i, d, scorer) for i, d in enumerate(rec["run_b"])], s)
+            runs.append(agree(a, b))
+            if rec.get("wording"):
+                words.append(agree(a, _select([_C(i, d, scorer) for i, d in enumerate(rec["wording"])], s)))
+        out[s] = {"same_answer_two_runs": round(mean(runs), 4),
+                  "same_answer_two_wordings": round(mean(words), 4) if words else None}
     return out
 
 
-def abstain_curve(records, scorer, strategy="vote+rm"):
-    points = []
+def abstain_curve(records, scorer, strategy="rm+checks"):
     picks = []
     for rec in records:
-        cands = [_C(i, d, scorer) for i, d in enumerate(rec["candidates"])]
+        cands = [_C(i, d, scorer) for i, d in enumerate(rec["run_a"])]
         chosen = _select(cands, strategy)
         picks.append((_agreement(chosen, cands) if chosen.passes_checks else 0.0, chosen.correct))
+    out = []
     for t in THRESHOLDS:
         answered = [ok for conf, ok in picks if conf >= t]
-        points.append({"threshold": t, "answered": round(len(answered) / len(picks), 4),
-                       "accuracy_when_answered": round(mean(answered), 4) if answered else None,
-                       "wrong_answers_given": sum(1 for ok in answered if not ok)})
-    return points
+        out.append({"threshold": t, "answered": round(len(answered) / len(picks), 4),
+                    "accuracy_when_answered": round(mean(answered), 4) if answered else None,
+                    "wrong_answers_given": sum(not ok for ok in answered)})
+    return out
 
 
-def compute(records, meta, scorer_names, main_scorer):
-    res = {"meta": meta, "main_scorer": main_scorer, "questions": len(records),
-           "templates": len({r["template_id"] for r in records})}
-    statuses = Counter(c["status"] for r in records for c in r["candidates"])
-    total = sum(statuses.values())
+def compute(records, meta, scorer_names, main):
+    res = {"meta": meta, "main_scorer": main, "questions": len(records),
+           "templates": len({r["template_id"] for r in records}), "split": records[0].get("split")}
+    run_a = [c for r in records for c in r["run_a"]]
+    statuses = Counter(c["status"] for c in run_a)
     res["execution"] = {
-        "candidates": total,
-        "by_status": {k: round(v / total, 4) for k, v in statuses.most_common()},
-        "correct": round(mean(c["correct"] for r in records for c in r["candidates"]), 4),
-        "correct_no_rules": round(mean(c["correct"] for r in records for c in r["no_rules"]), 4),
-        "distinct_sql_per_question": round(mean(len({c["sql"] for c in r["candidates"]}) for r in records), 2),
-        "distinct_answers_per_question": round(mean(len({c["key"] for c in r["candidates"] if c["status"] == "ok"})
-                                                    for r in records), 2),
+        "candidates": len(run_a),
+        "by_status": {k: round(v / len(run_a), 4) for k, v in statuses.most_common()},
+        "correct_run_a": round(mean(c["correct"] for c in run_a), 4),
+        "correct_standard": standard_accuracy(records)[0],
+        "distinct_answers_standard": round(mean(len({c["key"] for c in r["standard"] if c["status"] == "ok"})
+                                                for r in records), 2),
+        "distinct_answers_run_a": round(mean(len({c["key"] for c in r["run_a"] if c["status"] == "ok"})
+                                             for r in records), 2),
     }
 
     scored, n_q = real_pairs(records, scorer_names)
@@ -307,29 +365,48 @@ def compute(records, meta, scorer_names, main_scorer):
             s = summarize(scored[name])
             res["real_pairs"]["by_scorer"][name] = {k: s[k] for k in ("pairs", "pairwise_accuracy", "pairwise_ci95",
                                                                       "top1_accuracy", "top1_ci95")}
-            res["real_pairs"]["by_scorer"][name]["by_bad_status"] = s["by"]["category"]
-            if name != main_scorer and scored[main_scorer]:
-                res["real_pairs"]["paired_vs_main"][name] = paired(scored[main_scorer], scored[name])["pairwise"]
+            if name != main:
+                res["real_pairs"]["paired_vs_main"][name] = paired(scored[main], scored[name])["pairwise"]
 
-    table, per_q = e2e(records, "candidates", main_scorer)
-    res["e2e"] = table
-    feat = next((n for n in scorer_names if "hand-built" in n or "feature" in n), None)
-    if feat and feat != main_scorer:
-        t2, _ = e2e(records, "candidates", feat)
-        res["e2e_rm_checks_with_features"] = t2["rm+checks"]
-    res["e2e_paired"] = {f"{a} vs {b}": paired_strategy(records, per_q, a, b) for a, b in
-                         [("rm+checks", "first"), ("vote", "first"), ("rm+checks", "rm"),
-                          ("vote+rm", "vote"), ("rm+checks", "vote")]}
+    std_acc, std_vals = standard_accuracy(records)
+    res["standard_answer"] = std_acc
+    res["e2e"] = {}
+    per_q_by_scorer = {}
+    for name in scorer_names:
+        table, per_q = e2e(records, "run_a", name)
+        res["e2e"][name] = table
+        per_q_by_scorer[name] = per_q
+    main_q = per_q_by_scorer[main]
+    res["e2e_paired_vs_standard"] = {s: paired_diff(records, main_q[s], std_vals)
+                                     for s in ["random", "rm+checks", "vote", "vote+rm", "oracle"]}
+    res["e2e_paired"] = {"rm+checks vs vote": paired_diff(records, main_q["rm+checks"], main_q["vote"]),
+                         "vote+rm vs vote": paired_diff(records, main_q["vote+rm"], main_q["vote"])}
     if any("judge_pick" in r for r in records):
-        picks = [r["candidates"][r["judge_pick"]]["correct"] if r.get("judge_pick") is not None else False
-                 for r in records]
-        res["judge_accuracy_at_8"] = round(mean(picks), 4)
-    nr_table, _ = e2e(records, "no_rules", main_scorer)
-    res["context_ablation"] = {"with_rules": {s: table[s] for s in ("first", "rm+checks", "vote+rm", "oracle")},
-                               "without_rules": {s: nr_table[s] for s in ("first", "rm+checks", "vote+rm", "oracle")}}
-    res["consistency"] = consistency(records, main_scorer)
-    res["abstain"] = abstain_curve(records, main_scorer)
+        judge_vals = [float(r["run_a"][r["judge_pick"]]["correct"]) if r.get("judge_pick") is not None else 0.0
+                      for r in records]
+        res["judge"] = {"accuracy": round(mean(judge_vals), 4),
+                        "rm+checks minus judge": paired_diff(records, main_q["rm+checks"], judge_vals)}
+
+    nr_table, nr_q = e2e(records, "no_rules", main)
+    nr_std, nr_std_vals = standard_accuracy(records, "no_rules", k=4)
+    res["context_ablation"] = {
+        "standard_answer": {"with_rules": standard_accuracy(records, "standard", k=4)[0], "without_rules": nr_std},
+        "with_rules": {s: res["e2e"][main][s][N_GRID[-1]] for s in ("rm+checks", "vote", "vote+rm", "oracle")},
+        "without_rules": {s: nr_table[s][N_GRID[-1]] for s in ("rm+checks", "vote", "vote+rm", "oracle")},
+        "without_rules_rm+checks_minus_standard": paired_diff(records, nr_q["rm+checks"], nr_std_vals),
+        "without_rules_rm+checks_minus_vote": paired_diff(records, nr_q["rm+checks"], nr_q["vote"]),
+    }
+    res["consistency"] = consistency(records, main)
+    res["abstain"] = abstain_curve(records, main)
     return res
+
+
+def choose_scorer(res) -> str:
+    """The agent's reward model: best rm+checks accuracy at N=8, ties broken by real-pair accuracy."""
+    def key(name):
+        rp = res["real_pairs"]["by_scorer"].get(name, {}).get("pairwise_accuracy", 0)
+        return res["e2e"][name]["rm+checks"][N_GRID[-1]], rp
+    return max(res["e2e"], key=key)
 
 
 # ------------------------------------------------------------------ report
@@ -338,128 +415,152 @@ def pct(x):
     return "n/a" if x is None else f"{100 * x:.1f}%"
 
 
+def pts(p):
+    return f"{100 * p['difference']:+.1f} ({100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f})"
+
+
 def render(res: dict) -> str:
-    m, ex = res["meta"], res["execution"]
-    n_max = max(int(k) for k in res["e2e"]["first"])
+    m, ex, main = res["meta"], res["execution"], res["main_scorer"]
+    n = N_GRID[-1]
+    t = res["e2e"][main]
     lines = [
-        "# End-to-end evaluation",
+        f"# End-to-end evaluation ({res['split']} split)",
         "",
-        f"{res['questions']} held-out test questions from {res['templates']} templates. "
-        f"Candidates from `{m['generator_model']}`, {N_MAX} per question. Reward model: **{res['main_scorer']}**.",
-        "A candidate is correct only if its result matches the reference on all three database copies.",
+        f"{res['questions']} {res['split']} questions from {res['templates']} templates. Candidates from "
+        f"`{m['generator_model']}`. The agent's pool has {N_POOL} candidates per question: 4 independent samples "
+        "plus 4 from one \"write 4 different queries\" call. Agent's reward model: "
+        f"**{main}**. A candidate is correct only if its result matches the reference on all three database copies. "
+        "Intervals are 95% bootstrap intervals that resample templates.",
         "",
-        "## 1. Execution stats for Claude's candidates",
+        "## 1. Candidates",
         "",
-        f"{ex['candidates']} candidates. Correct: **{pct(ex['correct'])}**. "
-        f"Distinct SQL per question: {ex['distinct_sql_per_question']}; distinct answers: "
-        f"{ex['distinct_answers_per_question']}.",
-        "",
-        "| Status | Share |", "|---|---|",
-        *[f"| {k} | {pct(v)} |" for k, v in ex["by_status"].items()],
+        f"- Claude's standard answer is correct {pct(ex['correct_standard'])} of the time, and its 8 independent "
+        f"samples give {ex['distinct_answers_standard']} different answers per question on average.",
+        f"- In the agent's pool, {pct(ex['correct_run_a'])} of candidates are correct, with "
+        f"{ex['distinct_answers_run_a']} different answers per question.",
+        "- Status of pool candidates: " + ", ".join(f"{k} {pct(v)}" for k, v in ex["by_status"].items()),
         "",
         "## 2. Reward models on Claude's real mistakes",
         "",
-        f"(correct, wrong) candidate pairs from the same question, {res['real_pairs']['questions_with_both']} "
-        "questions had both. Intervals resample templates.",
+        f"(correct, wrong) pairs from the same question's pool; {res['real_pairs']['questions_with_both']} questions "
+        "had both.",
         "",
-        "| Scorer | Pairs | Pairwise accuracy (95% CI) | vs main scorer, points (95% CI) |", "|---|---|---|---|",
+        "| Reward model | Pairs | Pairwise accuracy (95% CI) | Difference from agent's model, points (95% CI) |",
+        "|---|---|---|---|",
     ]
     for name, s in res["real_pairs"]["by_scorer"].items():
         p = res["real_pairs"]["paired_vs_main"].get(name)
-        vs = "main" if name == res["main_scorer"] else (
+        vs = "agent's model" if name == main else (
             f"{-100 * p['difference']:+.1f} ({-100 * p['ci95'][1]:+.1f} to {-100 * p['ci95'][0]:+.1f})" if p else "")
-        lines.append(f"| {name} | {s['pairs']} | {pct(s['pairwise_accuracy'])} "
-                     f"({pct(s['pairwise_ci95'][0])} to {pct(s['pairwise_ci95'][1])}) | {vs} |")
-    lines += ["", "## 3. End-to-end QA accuracy by selection strategy", "",
-              "Averaged over 30 random orderings of each question's candidates.", "",
-              "| Strategy | " + " | ".join(f"N={n}" for n in res["e2e"]["first"]) + " |",
-              "|---|" + "---|" * len(res["e2e"]["first"])]
-    names = {"first": "first candidate (no selection)", "rm": "reward model only", "rm+checks":
-             "reward model + execution checks (agent default)", "vote": "majority vote on results",
-             "vote+rm": "vote, ties broken by reward model", "oracle": "oracle: any candidate correct (ceiling)"}
-    for s, row in res["e2e"].items():
-        lines.append(f"| {names[s]} | " + " | ".join(pct(v) for v in row.values()) + " |")
-    if "e2e_rm_checks_with_features" in res:
-        lines.append("| reward model + checks, hand-built features RM | " +
-                     " | ".join(pct(v) for v in res["e2e_rm_checks_with_features"].values()) + " |")
-    if "judge_accuracy_at_8" in res:
-        lines += ["", f"Claude as judge (`{m['judge_model']}`, sees SQL and result previews) at N={N_MAX}: "
-                      f"**{pct(res['judge_accuracy_at_8'])}**."]
-    lines += ["", f"Paired differences at N={n_max} (points, 95% CI resampling templates):", ""]
-    for k, p in res["e2e_paired"].items():
-        lines.append(f"- {k}: {100 * p['difference']:+.1f} ({100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f})")
-    lines += ["", "## 4. Abstaining (vote + reward model, N=8)", "",
-              "Confidence is the share of runnable candidates that return the chosen answer. "
-              "Below the threshold the agent returns 'needs review'.", "",
+        lines.append(f"| {name} | {s['pairs']} | {pct(s['pairwise_accuracy'])} ({pct(s['pairwise_ci95'][0])} to "
+                     f"{pct(s['pairwise_ci95'][1])}) | {vs} |")
+    lines += ["", "## 3. End-to-end QA accuracy", "",
+              f"Strategies pick from N candidates drawn from the pool (averaged over {PERMUTATIONS} random draws).", "",
+              "| Strategy | " + " | ".join(f"N={k}" for k in N_GRID) + f" | N={n} minus standard answer, points (95% CI) |",
+              "|---|" + "---|" * (len(N_GRID) + 1),
+              f"| {NAMES['standard']} | {pct(res['standard_answer'])} | | | | |"]
+    for s in ["random"] + STRATEGIES + ["oracle"]:
+        p = res["e2e_paired_vs_standard"].get(s)
+        lines.append(f"| {NAMES[s]} | " + " | ".join(pct(t[s].get(k)) for k in N_GRID) + f" | {pts(p) if p else ''} |")
+    for name, table in res["e2e"].items():
+        if name != main:
+            lines.append(f"| reward model + checks, using {name} | " +
+                         " | ".join(pct(table["rm+checks"].get(k)) for k in N_GRID) + " | |")
+    if "judge" in res:
+        lines += ["", f"Claude as judge (`{m['judge_model']}`, sees all {N_POOL} candidates and their first result rows): "
+                      f"**{pct(res['judge']['accuracy'])}**; reward model + checks minus judge: "
+                      f"{pts(res['judge']['rm+checks minus judge'])} points."]
+    lines += ["", "Other paired differences at N=8: " + "; ".join(f"{k}: {pts(v)}" for k, v in res["e2e_paired"].items()),
+              "", "## 4. Abstaining (reward model + checks, N=8)", "",
+              "Confidence is the share of runnable candidates that agree with the chosen answer. Below the threshold "
+              "the agent says 'needs review' instead of answering.", "",
               "| Threshold | Answered | Accuracy when answered | Wrong answers given |", "|---|---|---|---|"]
     for p in res["abstain"]:
         lines.append(f"| {p['threshold']:.2f} | {pct(p['answered'])} | {pct(p['accuracy_when_answered'])} | "
                      f"{p['wrong_answers_given']} |")
     lines += ["", "## 5. Consistency", "",
-              "Two independent runs with 4 candidates each (candidates 0-3 vs 4-7), and the same question in its "
-              "other wording (4 fresh candidates).", "",
-              "| Strategy | Same answer, two runs | Same answer, two wordings | Both runs correct |", "|---|---|---|---|"]
+              "Same answer across two independent runs (different samples), and across the two wordings of a question. "
+              "Two answers count as the same if their rows match the way correctness is judged (column names, column "
+              "order and row order ignored; extra columns allowed).", "",
+              "| Strategy | Two runs | Two wordings |", "|---|---|---|"]
     for s, c in res["consistency"].items():
-        lines.append(f"| {names[s]} | {pct(c['same_answer_two_runs'])} | {pct(c['same_answer_two_wordings'])} | "
-                     f"{pct(c['both_runs_correct'])} |")
+        lines.append(f"| {NAMES[s]} | {pct(c['same_answer_two_runs'])} | {pct(c['same_answer_two_wordings'])} |")
     ca = res["context_ablation"]
-    lines += ["", "## 6. Context ablation: prompt without business rules", "",
-              f"Same questions; the prompt keeps the schema and value lists but drops the business definitions. "
-              f"Candidates correct: {pct(ex['correct'])} with rules, {pct(ex['correct_no_rules'])} without.", "",
-              f"| Strategy | With rules, N={n_max} | Without rules, N={n_max} |", "|---|---|---|"]
+    lines += ["", "## 6. Context ablation: business rules removed from the prompt", "",
+              "| | With rules | Without rules |", "|---|---|---|",
+              f"| {NAMES['standard']} | {pct(ca['standard_answer']['with_rules'])} | "
+              f"{pct(ca['standard_answer']['without_rules'])} |"]
     for s in ca["with_rules"]:
-        lines.append(f"| {names[s]} | {pct(ca['with_rules'][s][n_max])} | {pct(ca['without_rules'][s][n_max])} |")
-    lines += ["", "## 7. Cost and latency", "",
-              f"- Claude calls: {m['claude_calls']} ({m['claude_calls_live']} live this run), "
-              f"{m['input_tokens']:,} input and {m['output_tokens']:,} output tokens, "
-              f"**${m['cost_usd_if_live']:.2f}** at list price.",
-              f"- Live Claude latency: {m['live_seconds_per_call']} s per call" if m["live_seconds_per_call"]
-              else "- Live Claude latency: all replies came from the cache this run",
+        lines.append(f"| {NAMES[s]}, N={n} | {pct(ca['with_rules'][s])} | {pct(ca['without_rules'][s])} |")
+    lines += ["", f"Without rules, reward model + checks minus standard answer: "
+                  f"{pts(ca['without_rules_rm+checks_minus_standard'])} points; minus vote: "
+                  f"{pts(ca['without_rules_rm+checks_minus_vote'])} points.",
+              "", "## 7. Cost and latency", "",
+              f"- Claude calls: {m['claude_calls']} ({m['claude_calls_live']} live), {m['input_tokens']:,} input and "
+              f"{m['output_tokens']:,} output tokens, **${m['cost_usd_if_live']:.2f}** at list price.",
+              f"- Live Claude latency: {m['live_seconds_per_call']} s per call." if m["live_seconds_per_call"]
+              else "- Live Claude latency: every reply came from the cache in this run.",
               "- Reward model time per candidate: " + ", ".join(f"{k} {v} ms" for k, v in m["rm_ms_per_candidate"].items())]
     return "\n".join(lines) + "\n"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--n", type=int, default=50, help="number of test questions")
+    parser.add_argument("--split", default="test", choices=["val", "test"])
+    parser.add_argument("--n", type=int, default=50, help="number of questions (test split)")
     parser.add_argument("--model", default=None, help="Claude model for candidates (default claude-haiku-5-5)")
     parser.add_argument("--judge-model", default="claude-sonnet-5-5", help="'' to skip the Claude-as-judge baseline")
-    parser.add_argument("--scorers", nargs="*", default=["selected", "features", "embeddings"],
-                        help="reward models to score candidates with; the first is the agent's")
+    parser.add_argument("--scorers", nargs="*", default=None,
+                        help="reward models to score with; default: every trained approach")
+    parser.add_argument("--agent-scorer", default=None,
+                        help="the agent's reward model; default: the one chosen on validation (results/agent_scorer.json)")
     parser.add_argument("--from-records", action="store_true", help="recompute from saved records only")
     args = parser.parse_args()
+    records_path = RESULTS_DIR / f"e2e_{args.split}_candidates.jsonl"
 
     if args.from_records:
-        lines = RECORDS.read_text().splitlines()
-        head = json.loads(lines[0])
-        records = [json.loads(l) for l in lines[1:]]
-        meta, scorer_names, main_scorer = head["meta"], head["scorers"], head["main_scorer"]
+        lines = records_path.read_text().splitlines()
+        head, records = json.loads(lines[0]), [json.loads(l) for l in lines[1:]]
+        meta, scorer_names = head["meta"], head["scorers"]
     else:
         from sqlrm.scorers import load_scorer
 
-        rows = dataset.load("test")
-        rows = sorted(random.Random(0).sample(rows, min(args.n, len(rows))), key=lambda r: r["id"])
+        rows = dataset.load(args.split)
+        if args.split == "test":
+            rows = sorted(random.Random(0).sample(rows, min(args.n, len(rows))), key=lambda r: r["id"])
+        keys = args.scorers or [k for k in json.loads((RESULTS_DIR / "rm_comparison.json").read_text())["approaches"]
+                                if not k.startswith("baseline")]
         scorers = {}
-        for key in args.scorers:
+        for key in keys:
             try:
                 s = load_scorer(key)
                 scorers[s.name] = s
             except FileNotFoundError as e:
-                log(f"Skipping scorer {key}: {e}")
+                log(f"Skipping {key}: {e}")
         scorer_names = list(scorers)
-        main_scorer = scorer_names[0]
-        log(f"Evaluating {len(rows)} test questions with {N_MAX} candidates each; scorers: {', '.join(scorer_names)}")
+        log(f"{args.split}: {len(rows)} questions; scorers: {', '.join(scorer_names)}")
         records, meta = collect(rows, scorers, args.model, args.judge_model or None)
-        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-        with RECORDS.open("w") as f:
-            f.write(json.dumps({"meta": meta, "scorers": scorer_names, "main_scorer": main_scorer}) + "\n")
+        with records_path.open("w") as f:
+            f.write(json.dumps({"meta": meta, "scorers": scorer_names}) + "\n")
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
+    choice_path = RESULTS_DIR / "agent_scorer.json"
+    if args.agent_scorer:
+        main_scorer = args.agent_scorer
+    elif args.split == "val":
+        probe = compute(records, meta, scorer_names, scorer_names[0])
+        main_scorer = choose_scorer(probe)
+        choice_path.write_text(json.dumps({"agent_scorer": main_scorer, "chosen_on": "val",
+                                           "rule": "best rm+checks accuracy at N=8, ties broken by real-pair accuracy"},
+                                          indent=2) + "\n")
+        log(f"Chosen on validation for the agent: {main_scorer}")
+    else:
+        main_scorer = json.loads(choice_path.read_text())["agent_scorer"]
     res = compute(records, meta, scorer_names, main_scorer)
-    (RESULTS_DIR / "e2e_eval.json").write_text(json.dumps(res, indent=2) + "\n")
+    (RESULTS_DIR / f"e2e_{args.split}.json").write_text(json.dumps(res, indent=2) + "\n")
     md = render(res)
-    (RESULTS_DIR / "e2e_eval.md").write_text(md)
+    (RESULTS_DIR / f"e2e_{args.split}.md").write_text(md)
     log("\n" + md)
 
 

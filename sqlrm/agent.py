@@ -66,6 +66,58 @@ class ClaudeGenerator:
         return [extract_sql(r.text) for r in responses]
 
 
+DIVERSE_INSTRUCTIONS = GENERATOR_INSTRUCTIONS.replace(
+    "- Reply with the query in a single ```sql code block and nothing else.",
+    "- Write {k} different candidate queries. Where the question can reasonably be read, or written, in more than "
+    "one way, cover the different options.\n"
+    "- Reply with each query in its own ```sql code block and nothing else.")
+
+
+class DiverseGenerator:
+    """One call asks for k different queries, so the candidates actually disagree.
+
+    Independent samples from a strong model are often identical, which leaves a reward
+    model nothing to choose between. Asking for alternatives in one call is a cheap way
+    to widen the pool, similar in spirit to CHASE-SQL's multiple generators.
+    """
+
+    def __init__(self, model: str | None = None, include_rules: bool = True, per_call: int = 4):
+        namespace = "candidates_diverse" if include_rules else "candidates_diverse_no_rules"
+        self.client = ClaudeClient(namespace, **({"model": model} if model else {}))
+        self.per_call = per_call
+        self.system = DIVERSE_INSTRUCTIONS.replace("{k}", str(per_call)) + "\n\n" + schema_prompt(include_rules)
+        self.usage: list = []
+
+    def candidates(self, question: str, n: int) -> list[str]:
+        import re
+
+        out: list[str] = []
+        for call in range(4):
+            if len(out) >= n:
+                break
+            r = self.client.complete(self.system, question, sample=call, max_tokens=2500)
+            self.usage.append(r)
+            blocks = re.findall(r"```(?:sql|sqlite)?\s*\n(.*?)```", r.text, flags=re.DOTALL | re.IGNORECASE)
+            out += [b.strip().rstrip(";").strip() for b in blocks if b.strip()]
+        return out[:n]
+
+
+class MixedGenerator:
+    """Half independent samples, half from the 'different queries' prompt."""
+
+    def __init__(self, model: str | None = None, include_rules: bool = True):
+        self.independent = ClaudeGenerator(model, include_rules)
+        self.diverse = DiverseGenerator(model, include_rules)
+
+    @property
+    def usage(self) -> list:
+        return self.independent.usage + self.diverse.usage
+
+    def candidates(self, question: str, n: int) -> list[str]:
+        half = n // 2
+        return self.independent.candidates(question, half) + self.diverse.candidates(question, n - half)
+
+
 @dataclass
 class Candidate:
     index: int

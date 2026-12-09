@@ -17,7 +17,8 @@ def main() -> None:
     parser.add_argument("question")
     parser.add_argument("--n", type=int, default=5, help="number of candidate queries")
     parser.add_argument("--strategy", default="rm+checks", choices=STRATEGIES)
-    parser.add_argument("--rm", default="selected", help="reward model key from results/rm_comparison.json")
+    parser.add_argument("--rm", default="agent",
+                        help="reward model key from results/rm_comparison.json (default: the agent's validation pick)")
     parser.add_argument("--model", default=None, help="Claude model for candidates (default claude-haiku-5-5)")
     parser.add_argument("--json", action="store_true", help="print the full result as JSON")
     args = parser.parse_args()

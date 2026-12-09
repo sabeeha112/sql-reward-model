@@ -236,10 +236,12 @@ TEMPLATES: list[Template] = [
              f"SELECT SUM(oi.quantity) * 1.0 / COUNT(DISTINCT o.order_id) AS avg_units FROM orders o {J_ITEMS} "
              f"WHERE {COMPLETED_IN}",
              _p("last month", "in 2024", "in Q1 2025", "in Q4 2024", "in March 2025")),
+    # Says explicitly that categories with none are included (the first version left it open).
     Template("T30", "counts",
-             ["how many {state} products are in each category?", "count the {state} products in each category."],
-             "SELECT cat.name AS category, COUNT(*) AS products FROM products p "
-             "JOIN categories cat ON cat.category_id = p.category_id WHERE p.is_active = {flag} GROUP BY cat.name",
+             ["how many {state} products does each category have, including categories with none?",
+              "count the {state} products in every category, showing 0 where there are none."],
+             "SELECT cat.name AS category, COUNT(p.product_id) AS products FROM categories cat "
+             "LEFT JOIN products p ON p.category_id = cat.category_id AND p.is_active = {flag} GROUP BY cat.name",
              [{"state": "active", "flag": 1}, {"state": "discontinued", "flag": 0}]),
     Template("T31", "counts",
              ["how many orders did customers in each country place {period}?", "show order counts by customer country {period}."],
@@ -328,7 +330,7 @@ TEMPLATES: list[Template] = [
              f"WHERE {COMPLETED_IN} GROUP BY o.channel",
              _p("last month", "in 2024", "in Q1 2025", "in Q4 2024", "in April 2025")),
     Template("T45", "ratio",
-             ["what was the return rate by channel {period}?",
+             ["what was the return rate by channel {period}, as a percentage?",  # was ambiguous: fraction or %
               "for each channel, what percentage of orders were returned {period}?"],
              "SELECT o.channel, 100.0 * SUM(CASE WHEN o.status = 'returned' THEN 1 ELSE 0 END) / COUNT(*) AS return_rate "
              f"FROM orders o WHERE {IN_PERIOD} GROUP BY o.channel",
@@ -350,9 +352,10 @@ TEMPLATES: list[Template] = [
              _zip(city=["Berlin", "London", "Chicago", "Paris", "Toronto"],
                   period=["in 2024", "in 2023", "in 2024", "in the first half of 2025", "in 2023"])),
     Template("T48", "lookup",
-             ["which customers in {country} bought {category} products {period}?",
-              "list {country} customers who purchased from {category} {period}."],
-             f"SELECT DISTINCT c.name FROM orders o {J_ITEMS} {J_PROD} {J_CAT} {J_CUST} "
+             # Asks for IDs: two customers can share a name, and a name-only answer merged them.
+             ["which customers in {country} bought {category} products {period}? Give their customer IDs and names.",
+              "list the customer ID and name of {country} customers who purchased from {category} {period}."],
+             f"SELECT DISTINCT c.customer_id, c.name FROM orders o {J_ITEMS} {J_PROD} {J_CAT} {J_CUST} "
              f"WHERE {COMPLETED_IN} AND cat.name = '{{category}}' AND c.country = '{{country}}'",
              _zip(country=["Germany", "France", "United States", "Canada", "Spain"],
                   category=["Electronics", "Books", "Clothing", "Beauty", "Grocery"],

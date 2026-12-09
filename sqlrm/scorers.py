@@ -180,15 +180,24 @@ class CombinedScorer:
 
 
 def load_scorer(key: str = "selected"):
-    """Load a trained approach by its key in results/rm_comparison.json ("selected" = the validation pick)."""
+    """Load a trained approach by its key in results/rm_comparison.json.
+
+    "agent" is the agent's reward model, chosen on Claude's real validation candidates.
+    "selected" is the pick on the synthetic validation pairs.
+    """
     from .config import MODELS_DIR, RESULTS_DIR, ROOT
 
     comparison = json.loads((RESULTS_DIR / "rm_comparison.json").read_text())
     if key == "selected":
         key = comparison["selected_on_validation"]
+    if key == "agent":  # chosen on Claude's real validation candidates by run_evals.py --split val
+        name = json.loads((RESULTS_DIR / "agent_scorer.json").read_text())["agent_scorer"]
+        key = next(k for k, v in comparison["approaches"].items() if v["name"] == name)
     info = comparison["approaches"][key]["info"]
-    if key == "features":
-        return FeatureLR.load(MODELS_DIR / "feature_lr.json")
+    if key in ("features", "features-claude"):
+        model = FeatureLR.load(MODELS_DIR / ("feature_lr.json" if key == "features" else "features_claude_lr.json"))
+        model.name = comparison["approaches"][key]["name"]
+        return model
     if key == "embeddings":
         return EmbeddingLR.load(MODELS_DIR / "embedding_lr.npz")
     if key == "combined":

@@ -39,3 +39,12 @@ def test_first_and_random_are_deterministic():
     cands = prepare(QUESTION, [NO_FILTER, GOOD, GOOD_2], None)
     assert select(cands, "first").sql == NO_FILTER
     assert select(cands, "random", seed=3).sql == select(cands, "random", seed=3).sql
+
+
+def test_judge_reply_parsing():
+    from run_evals import parse_pick
+
+    assert parse_pick("3", 8) == 3
+    assert parse_pick("Candidates 0, 1, 3, 4, 5 are all correct", 8) == 0
+    assert parse_pick("All eight candidates return identical results.", 8) is None
+    assert parse_pick("Candidate 12", 8) is None

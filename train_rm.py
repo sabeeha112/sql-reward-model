@@ -22,7 +22,7 @@ import json
 import time
 
 from sqlrm import dataset, rm_eval
-from sqlrm.config import MODELS_DIR, RESULTS_DIR
+from sqlrm.config import DATA_DIR, MODELS_DIR, RESULTS_DIR
 from sqlrm.train import free_memory, seed_everything, train_cross_encoder, training_pairs
 
 SCORED_DIR = RESULTS_DIR / "scored"
@@ -41,8 +41,19 @@ CROSS_ENCODERS = {
                                     name="MiniLM cross-encoder, no less-bad pairs"),
     "modernbert": dict(base="answerdotai/ModernBERT-base", lrs=[5e-5], epochs=15, patience=4, micro_groups=1,
                        checkpointing=True, quality_pairs=True, name="ModernBERT-base cross-encoder"),
+    # The RLHF loop: the same MiniLM recipe, with Claude's own labeled candidates added to training.
+    "minilm-claude": dict(base=MINILM, lrs="same as minilm", epochs=30, patience=5, micro_groups=8,
+                          checkpointing=False, quality_pairs=True, claude_pairs=True,
+                          name="MiniLM cross-encoder + Claude pairs"),
 }
-ALL_KEYS = ["baselines", "features", "embeddings", *CROSS_ENCODERS]
+ALL_KEYS = ["baselines", "features", "features-claude", "embeddings", *CROSS_ENCODERS]
+CLAUDE_PAIRS = DATA_DIR / "claude_train_pairs.jsonl"
+
+
+def claude_rows() -> list[dict]:
+    if not CLAUDE_PAIRS.exists():
+        raise SystemExit("Run python collect_claude_pairs.py first.")
+    return [json.loads(l) for l in CLAUDE_PAIRS.read_text().splitlines() if l.strip()]
 
 
 def log(s: str) -> None:
@@ -78,15 +89,17 @@ def run_baselines(val, test):
         save_scored(f"baseline-{i}", b.name, "baseline", rm_eval.score_rows(val, b), rm_eval.score_rows(test, b))
 
 
-def run_features(pairs, val, test):
+def run_features(pairs, val, test, key="features"):
     from sqlrm.scorers import FeatureLR
 
-    log("\nHand-built features + logistic regression")
+    name = FeatureLR.name + (" + Claude pairs" if key.endswith("claude") else "")
+    log(f"\n{name}")
     c = best_c(lambda p, c: FeatureLR.fit(p, c=c), pairs, val)
     model = FeatureLR.fit(pairs, c=c)
-    model.save(MODELS_DIR / "feature_lr.json")
-    save_scored("features", model.name, "learned", rm_eval.score_rows(val, model), rm_eval.score_rows(test, model),
-                {"C": c, "top_weights": model.top_weights()})
+    model.name = name
+    model.save(MODELS_DIR / ("feature_lr.json" if key == "features" else "features_claude_lr.json"))
+    save_scored(key, name, "learned", rm_eval.score_rows(val, model), rm_eval.score_rows(test, model),
+                {"C": c, "top_weights": model.top_weights(), "training_pairs": len(pairs)})
 
 
 def run_embeddings(pairs, val, test):
@@ -115,8 +128,9 @@ def run_cross_encoder(key, train, val, test, args):
     for lr in lrs:
         log(f"  learning rate {lr:g}")
         start = time.time()
+        rows = train + (claude_rows() if cfg.get("claude_pairs") else [])
         rm, hist = train_cross_encoder(
-            cfg["base"], train, val, MODELS_DIR / f"rm-{key}-lr{lr:g}", name=cfg["name"],
+            cfg["base"], rows, val, MODELS_DIR / f"rm-{key}-lr{lr:g}", name=cfg["name"],
             epochs=args.epochs or cfg["epochs"], lr=lr, micro_groups=cfg["micro_groups"],
             gradient_checkpointing=cfg["checkpointing"], quality_pairs=cfg["quality_pairs"],
             patience=cfg["patience"], seed=args.seed, log=log)
@@ -128,6 +142,7 @@ def run_cross_encoder(key, train, val, test, args):
     pick = max(runs, key=lambda r: (r["best"]["val_pairwise"], r["best"]["val_top1"]))
     save_scored(key, cfg["name"], "learned", pick["val"], pick["test"], {
         "base": cfg["base"], "chosen_lr": pick["lr"], "quality_pairs": cfg["quality_pairs"],
+        "claude_pairs": bool(cfg.get("claude_pairs")),
         "model_dir": f"models/rm-{key}-lr{pick['lr']:g}", "train_minutes": pick["train_minutes"],
         "lr_search": [{"lr": r["lr"], "best_epoch": r["best"]["epoch"], "val_pairwise": r["best"]["val_pairwise"],
                        "val_top1": r["best"]["val_top1"], "train_minutes": r["train_minutes"]} for r in runs],
@@ -139,7 +154,7 @@ def report() -> dict:
     if "features" not in approaches:
         raise SystemExit("No saved results. Run python train_rm.py first.")
 
-    ce_keys = [k for k in CROSS_ENCODERS if k in approaches]
+    ce_keys = [k for k in CROSS_ENCODERS if k in approaches and not CROSS_ENCODERS[k].get("claude_pairs")]
     if ce_keys:
         ce = max(ce_keys, key=lambda k: rm_eval.pairwise_accuracy(approaches[k]["val"]))
         a, b = approaches[ce], approaches["features"]
@@ -252,6 +267,8 @@ def main() -> None:
                 run_baselines(val, test)
             elif key == "features":
                 run_features(pairs, val, test)
+            elif key == "features-claude":
+                run_features(pairs + training_pairs(claude_rows(), quality_pairs=True), val, test, key)
             elif key == "embeddings":
                 run_embeddings(pairs, val, test)
             else:

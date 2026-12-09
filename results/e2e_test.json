@@ -1,0 +1,696 @@
+{
+  "meta": {
+    "generator_model": "claude-haiku-5-5",
+    "judge_model": "claude-sonnet-5-5",
+    "claude_calls": 1000,
+    "claude_calls_live": 995,
+    "input_tokens": 1144795,
+    "output_tokens": 239284,
+    "cost_usd_if_live": 0.2341,
+    "live_seconds_per_call": 1.33,
+    "rm_ms_per_candidate": {
+      "sentence embeddings + logistic regression": 4.62,
+      "feature logistic regression + Claude pairs": 0.73,
+      "feature logistic regression": 0.27,
+      "MiniLM cross-encoder + Claude pairs": 2.31,
+      "MiniLM cross-encoder, no less-bad pairs": 2.11,
+      "MiniLM cross-encoder": 2.07,
+      "ModernBERT-base cross-encoder": 13.48,
+      "MiniLM cross-encoder + hand-built features": 2.37
+    }
+  },
+  "main_scorer": "MiniLM cross-encoder + Claude pairs",
+  "questions": 50,
+  "templates": 13,
+  "split": "test",
+  "execution": {
+    "candidates": 400,
+    "by_status": {
+      "ok": 0.9975,
+      "empty": 0.0025
+    },
+    "correct_run_a": 0.88,
+    "correct_standard": 0.9025,
+    "distinct_answers_standard": 1.12,
+    "distinct_answers_run_a": 1.32
+  },
+  "real_pairs": {
+    "questions_with_both": 16,
+    "by_scorer": {
+      "sentence embeddings + logistic regression": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.4744,
+        "pairwise_ci95": [
+          0.3684,
+          0.5806
+        ],
+        "top1_accuracy": 0.3684,
+        "top1_ci95": [
+          0.2642,
+          0.4918
+        ]
+      },
+      "feature logistic regression + Claude pairs": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.8077,
+        "pairwise_ci95": [
+          0.62,
+          0.9043
+        ],
+        "top1_accuracy": 0.7368,
+        "top1_ci95": [
+          0.561,
+          0.8571
+        ]
+      },
+      "feature logistic regression": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.5256,
+        "pairwise_ci95": [
+          0.3171,
+          0.7439
+        ],
+        "top1_accuracy": 0.4561,
+        "top1_ci95": [
+          0.2295,
+          0.7255
+        ]
+      },
+      "MiniLM cross-encoder + Claude pairs": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.7564,
+        "pairwise_ci95": [
+          0.6136,
+          0.9205
+        ],
+        "top1_accuracy": 0.7193,
+        "top1_ci95": [
+          0.5538,
+          0.9048
+        ]
+      },
+      "MiniLM cross-encoder, no less-bad pairs": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.6026,
+        "pairwise_ci95": [
+          0.4444,
+          0.7703
+        ],
+        "top1_accuracy": 0.5614,
+        "top1_ci95": [
+          0.3636,
+          0.7586
+        ]
+      },
+      "MiniLM cross-encoder": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.641,
+        "pairwise_ci95": [
+          0.4638,
+          0.8409
+        ],
+        "top1_accuracy": 0.6316,
+        "top1_ci95": [
+          0.431,
+          0.8367
+        ]
+      },
+      "ModernBERT-base cross-encoder": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.5385,
+        "pairwise_ci95": [
+          0.3103,
+          0.7041
+        ],
+        "top1_accuracy": 0.4561,
+        "top1_ci95": [
+          0.234,
+          0.65
+        ]
+      },
+      "MiniLM cross-encoder + hand-built features": {
+        "pairs": 78,
+        "pairwise_accuracy": 0.6154,
+        "pairwise_ci95": [
+          0.4717,
+          0.7797
+        ],
+        "top1_accuracy": 0.5439,
+        "top1_ci95": [
+          0.3529,
+          0.7647
+        ]
+      }
+    },
+    "paired_vs_main": {
+      "sentence embeddings + logistic regression": {
+        "difference": 0.2821,
+        "ci95": [
+          0.2,
+          0.4167
+        ],
+        "ci95_by_question": [
+          0.1375,
+          0.4267
+        ],
+        "p_two_sided": 0.0
+      },
+      "feature logistic regression + Claude pairs": {
+        "difference": -0.0513,
+        "ci95": [
+          -0.2414,
+          0.2295
+        ],
+        "ci95_by_question": [
+          -0.1842,
+          0.0886
+        ],
+        "p_two_sided": 0.7585
+      },
+      "feature logistic regression": {
+        "difference": 0.2308,
+        "ci95": [
+          -0.0899,
+          0.5476
+        ],
+        "ci95_by_question": [
+          0.0658,
+          0.3896
+        ],
+        "p_two_sided": 0.16
+      },
+      "MiniLM cross-encoder, no less-bad pairs": {
+        "difference": 0.1538,
+        "ci95": [
+          0.0469,
+          0.2967
+        ],
+        "ci95_by_question": [
+          0.0506,
+          0.2597
+        ],
+        "p_two_sided": 0.0085
+      },
+      "MiniLM cross-encoder": {
+        "difference": 0.1154,
+        "ci95": [
+          -0.0127,
+          0.2703
+        ],
+        "ci95_by_question": [
+          0.0135,
+          0.2159
+        ],
+        "p_two_sided": 0.093
+      },
+      "ModernBERT-base cross-encoder": {
+        "difference": 0.2179,
+        "ci95": [
+          0.0111,
+          0.5172
+        ],
+        "ci95_by_question": [
+          0.0933,
+          0.3467
+        ],
+        "p_two_sided": 0.041
+      },
+      "MiniLM cross-encoder + hand-built features": {
+        "difference": 0.141,
+        "ci95": [
+          -0.0238,
+          0.3208
+        ],
+        "ci95_by_question": [
+          0.0135,
+          0.2632
+        ],
+        "p_two_sided": 0.1075
+      }
+    }
+  },
+  "standard_answer": 0.9025,
+  "e2e": {
+    "sentence embeddings + logistic regression": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.8887,
+        "4": 0.9033,
+        "8": 0.92
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.8907,
+        "4": 0.904,
+        "8": 0.92
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.8907,
+        "4": 0.9193,
+        "8": 0.92
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "feature logistic regression + Claude pairs": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.922,
+        "4": 0.9533,
+        "8": 0.96
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.924,
+        "4": 0.9533,
+        "8": 0.96
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.924,
+        "4": 0.9293,
+        "8": 0.94
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "feature logistic regression": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.8827,
+        "4": 0.8773,
+        "8": 0.8
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.8827,
+        "4": 0.8773,
+        "8": 0.8
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.8827,
+        "4": 0.922,
+        "8": 0.94
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "MiniLM cross-encoder + Claude pairs": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.914,
+        "4": 0.932,
+        "8": 0.94
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.914,
+        "4": 0.932,
+        "8": 0.94
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.914,
+        "4": 0.9307,
+        "8": 0.94
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "MiniLM cross-encoder, no less-bad pairs": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.922,
+        "8": 0.92
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.922,
+        "8": 0.92
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.928,
+        "8": 0.94
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "MiniLM cross-encoder": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.906,
+        "4": 0.9253,
+        "8": 0.92
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.906,
+        "4": 0.9253,
+        "8": 0.92
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.906,
+        "4": 0.9193,
+        "8": 0.92
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "ModernBERT-base cross-encoder": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.89,
+        "4": 0.8927,
+        "8": 0.88
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.892,
+        "4": 0.8933,
+        "8": 0.88
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.892,
+        "4": 0.9093,
+        "8": 0.92
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    },
+    "MiniLM cross-encoder + hand-built features": {
+      "random": {
+        "1": 0.8773,
+        "2": 0.8773,
+        "4": 0.8773,
+        "8": 0.8773
+      },
+      "rm": {
+        "1": 0.8773,
+        "2": 0.9073,
+        "4": 0.914,
+        "8": 0.88
+      },
+      "rm+checks": {
+        "1": 0.8773,
+        "2": 0.9073,
+        "4": 0.914,
+        "8": 0.88
+      },
+      "vote": {
+        "1": 0.8773,
+        "2": 0.904,
+        "4": 0.918,
+        "8": 0.932
+      },
+      "vote+rm": {
+        "1": 0.8773,
+        "2": 0.9073,
+        "4": 0.928,
+        "8": 0.94
+      },
+      "oracle": {
+        "1": 0.8773,
+        "2": 0.938,
+        "4": 0.9567,
+        "8": 0.96
+      }
+    }
+  },
+  "e2e_paired_vs_standard": {
+    "random": {
+      "difference": -0.0252,
+      "ci95": [
+        -0.0688,
+        0.012
+      ]
+    },
+    "rm+checks": {
+      "difference": 0.0375,
+      "ci95": [
+        -0.0312,
+        0.1068
+      ]
+    },
+    "vote": {
+      "difference": 0.0295,
+      "ci95": [
+        -0.001,
+        0.067
+      ]
+    },
+    "vote+rm": {
+      "difference": 0.0375,
+      "ci95": [
+        0.0053,
+        0.0735
+      ]
+    },
+    "oracle": {
+      "difference": 0.0575,
+      "ci95": [
+        0.0072,
+        0.1199
+      ]
+    }
+  },
+  "e2e_paired": {
+    "rm+checks vs vote": {
+      "difference": 0.008,
+      "ci95": [
+        -0.0588,
+        0.0808
+      ]
+    },
+    "vote+rm vs vote": {
+      "difference": 0.008,
+      "ci95": [
+        0.0,
+        0.0255
+      ]
+    }
+  },
+  "judge": {
+    "accuracy": 0.86,
+    "rm+checks minus judge": {
+      "difference": 0.08,
+      "ci95": [
+        0.0,
+        0.174
+      ]
+    }
+  },
+  "context_ablation": {
+    "standard_answer": {
+      "with_rules": 0.9,
+      "without_rules": 0.87
+    },
+    "with_rules": {
+      "rm+checks": 0.94,
+      "vote": 0.932,
+      "vote+rm": 0.94,
+      "oracle": 0.96
+    },
+    "without_rules": {
+      "rm+checks": 0.82,
+      "vote": 0.842,
+      "vote+rm": 0.86,
+      "oracle": 0.96
+    },
+    "without_rules_rm+checks_minus_standard": {
+      "difference": -0.05,
+      "ci95": [
+        -0.1509,
+        0.0425
+      ]
+    },
+    "without_rules_rm+checks_minus_vote": {
+      "difference": -0.022,
+      "ci95": [
+        -0.1184,
+        0.0667
+      ]
+    }
+  },
+  "consistency": {
+    "standard": {
+      "same_answer_two_runs": 0.94,
+      "same_answer_two_wordings": 0.88
+    },
+    "rm+checks": {
+      "same_answer_two_runs": 0.98,
+      "same_answer_two_wordings": 0.9
+    },
+    "vote": {
+      "same_answer_two_runs": 0.96,
+      "same_answer_two_wordings": 0.9
+    },
+    "vote+rm": {
+      "same_answer_two_runs": 1,
+      "same_answer_two_wordings": 0.9
+    }
+  },
+  "abstain": [
+    {
+      "threshold": 0.0,
+      "answered": 1.0,
+      "accuracy_when_answered": 0.94,
+      "wrong_answers_given": 3
+    },
+    {
+      "threshold": 0.25,
+      "answered": 1.0,
+      "accuracy_when_answered": 0.94,
+      "wrong_answers_given": 3
+    },
+    {
+      "threshold": 0.4,
+      "answered": 0.96,
+      "accuracy_when_answered": 0.9583,
+      "wrong_answers_given": 2
+    },
+    {
+      "threshold": 0.5,
+      "answered": 0.96,
+      "accuracy_when_answered": 0.9583,
+      "wrong_answers_given": 2
+    },
+    {
+      "threshold": 0.6,
+      "answered": 0.94,
+      "accuracy_when_answered": 0.9574,
+      "wrong_answers_given": 2
+    },
+    {
+      "threshold": 0.75,
+      "answered": 0.9,
+      "accuracy_when_answered": 0.9556,
+      "wrong_answers_given": 2
+    },
+    {
+      "threshold": 1.0,
+      "answered": 0.68,
+      "accuracy_when_answered": 0.9412,
+      "wrong_answers_given": 2
+    }
+  ]
+}
