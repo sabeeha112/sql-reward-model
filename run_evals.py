@@ -134,7 +134,7 @@ def judge_pick(judge: ClaudeClient, question: str, cands: list[dict], dbs) -> in
             preview = "\n".join([" | ".join(r.columns)] + [" | ".join(map(str, row)) for row in r.rows[:5]])
         parts.append(f"Candidate {i}:\n{c['sql']}\nResult (first rows):\n{preview}")
     user = f"Question: {question}\n\n" + "\n\n".join(parts)
-    reply = judge.complete(JUDGE_INSTRUCTIONS + "\n\n" + schema_prompt(), user, temperature=0.0,
+    reply = judge.complete(JUDGE_INSTRUCTIONS + "\n\n" + schema_prompt(), user,
                            max_tokens=20, effort="medium").text
     digits = "".join(ch for ch in reply if ch.isdigit())
     return int(digits) if digits and int(digits) < len(cands) else None

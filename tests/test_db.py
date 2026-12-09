@@ -44,3 +44,17 @@ def test_row_cap(tmp_path):
 def test_multiple_statements_rejected(tmp_path):
     db = build_db(tmp_path / "shop.sqlite", seed=0)
     assert not execute(db, "SELECT 1; SELECT 2").ok
+
+
+def test_parallel_queries_do_not_deadlock(tmp_path):
+    """Many threads querying at once, each with its own timeout, must all finish."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    db = build_db(tmp_path / "shop.sqlite", seed=0)
+    slow = "SELECT COUNT(*) FROM order_items a CROSS JOIN order_items b"
+    fast = "SELECT COUNT(*) FROM orders"
+    jobs = [(slow, 0.2) if i % 3 == 0 else (fast, 2.0) for i in range(48)]
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda j: execute(db, j[0], timeout_s=j[1]), jobs))
+    assert all(r.timed_out for (sql, _), r in zip(jobs, results) if sql == slow)
+    assert all(r.ok for (sql, _), r in zip(jobs, results) if sql == fast)

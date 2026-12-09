@@ -50,7 +50,7 @@ class Generator(Protocol):
 
 
 class ClaudeGenerator:
-    """N independent samples from Claude at temperature 1, each cached separately."""
+    """N independent samples from Claude (one call each), each cached separately."""
 
     def __init__(self, model: str | None = None, include_rules: bool = True, workers: int = 8):
         namespace = "candidates" if include_rules else "candidates_no_rules"
@@ -200,6 +200,6 @@ class SQLAgent:
         table = "\n".join([" | ".join(res.columns)] + [" | ".join(map(str, r)) for r in res.rows[:30]])
         msg = f"Question: {question}\n\nSQL result ({len(res.rows)} rows):\n{table}"
         try:
-            return self.answer_client.complete(ANSWER_INSTRUCTIONS, msg, temperature=0.0, max_tokens=200).text.strip()
+            return self.answer_client.complete(ANSWER_INSTRUCTIONS, msg, max_tokens=200).text.strip()
         except Exception as e:  # the answer sentence is optional; the SQL result is the answer of record
             return f"(no summary: {e})"

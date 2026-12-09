@@ -8,11 +8,11 @@ Safety comes from three layers, none of which trusts the query:
 from __future__ import annotations
 
 import random
+import threading
 import sqlite3
 import time
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from functools import lru_cache
 from pathlib import Path
 
 from .config import DB_SEEDS, EXEC_TIMEOUT_S, MAX_ROWS, ORDERS_START, SIGNUPS_START, TODAY, db_path
@@ -123,11 +123,26 @@ def ensure_dbs(rebuild: bool = False) -> list[Path]:
     return paths
 
 
-@lru_cache(maxsize=None)
+_local = threading.local()
+
+
 def connect_readonly(path: str) -> sqlite3.Connection:
-    uri = f"{Path(path).resolve().as_uri()}?mode=ro"
-    conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
-    conn.execute("PRAGMA query_only = ON")
+    """One read-only connection per thread and database file.
+
+    Connections are never shared across threads. A shared connection deadlocked: one
+    thread held SQLite's lock waiting for Python's interpreter lock while another held
+    the interpreter lock waiting for SQLite's. It also let one thread's timeout handler
+    replace another's.
+    """
+    conns = getattr(_local, "conns", None)
+    if conns is None:
+        conns = _local.conns = {}
+    conn = conns.get(path)
+    if conn is None:
+        uri = f"{Path(path).resolve().as_uri()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True)
+        conn.execute("PRAGMA query_only = ON")
+        conns[path] = conn
     return conn
 
 

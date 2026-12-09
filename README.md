@@ -134,7 +134,7 @@ them, to measure their effect.
 ### 4. Agent (`sqlrm/agent.py`, `ask.py`)
 
 For each question, Claude (`claude-haiku-5-5` by default) writes N independent candidate
-queries at temperature 1. Each candidate goes through the guardrails, runs on the
+queries, one independent API call each. Each candidate goes through the guardrails, runs on the
 database, and gets a reward-model score. Then one of six selection strategies picks the
 answer:
 
