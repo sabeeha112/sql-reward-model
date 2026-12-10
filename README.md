@@ -541,10 +541,10 @@ tests/                   79 tests
 
 ## References
 
-- Ouyang et al., *Training language models to follow instructions with human feedback* (InstructGPT), 2022. Pairwise reward-model loss.
-- Gao, Schulman and Hilton, *Scaling Laws for Reward Model Overoptimization*, 2022. Why best-of-N with a flawed reward model gets worse with N.
-- Ma et al., *SQL-R1: Training Natural Language to SQL Reasoning Model By Reinforcement Learning*, arXiv:2504.08600, 2025. Execution rewards and self-consistency selection.
-- Roy Dipta, Kalmath and Husmann, *When RLHF Meets Text2SQL*, Scale AI blog, January 2025. Execution plus an LLM judge as a hybrid reward.
-- Pourreza et al., *CHASE-SQL: Multi-Path Reasoning and Preference Optimized Candidate Selection in Text-to-SQL*, 2024. Diverse generators plus a trained selector.
-- Zhong, Yu and Klein, *Semantic Evaluation for Text-to-SQL with Distilled Test Suites*, EMNLP 2020. Test-suite accuracy.
-- Shi et al., *Natural Language to Code Translation with Execution*, EMNLP 2022. Execution-based selection.
+- Ouyang et al., [*Training language models to follow instructions with human feedback*](https://arxiv.org/abs/2203.02155) (InstructGPT), NeurIPS 2022. Pairwise reward-model loss.
+- Gao, Schulman and Hilton, [*Scaling Laws for Reward Model Overoptimization*](https://arxiv.org/abs/2210.10760), 2022. Why best-of-N with a flawed reward model gets worse with N.
+- Ma et al., [*SQL-R1: Training Natural Language to SQL Reasoning Model By Reinforcement Learning*](https://arxiv.org/abs/2504.08600), NeurIPS 2025. Execution rewards and self-consistency selection.
+- Roy Dipta, Kalmath and Husmann, [*When RLHF Meets Text2SQL*](https://scale.com/blog/rlhf-text2sql), Scale AI blog, January 2025. Execution plus an LLM judge as a hybrid reward.
+- Pourreza et al., [*CHASE-SQL: Multi-Path Reasoning and Preference Optimized Candidate Selection in Text-to-SQL*](https://arxiv.org/abs/2410.01943), 2024. Diverse generators plus a trained selector.
+- Zhong, Yu and Klein, [*Semantic Evaluation for Text-to-SQL with Distilled Test Suites*](https://arxiv.org/abs/2010.02840), EMNLP 2020. Test-suite accuracy.
+- Shi et al., [*Natural Language to Code Translation with Execution*](https://arxiv.org/abs/2204.11454), EMNLP 2022. Execution-based selection.
