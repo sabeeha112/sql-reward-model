@@ -8,20 +8,20 @@
 - In the agent's pool, 87.2% of candidates are correct, with 1.45 different answers per question.
 - Status of pool candidates: ok 100.0%
 
-## 2. Reward models on Claude's real mistakes
+## 2. Reward model accuracy: synthetic (good, bad) pairs and Claude's real mistakes
 
-(correct, wrong) pairs from the same question's pool; 14 questions had both.
+Synthetic: the 66 held-out test questions of the synthetic dataset, every (good, bad) pair (from `results/rm_comparison.json`). Real: (correct, wrong) candidate pairs from the same question's pool; 14 questions had both.
 
-| Reward model | Pairs | Pairwise accuracy (95% CI) | Difference from agent's model, points (95% CI) |
-|---|---|---|---|
-| sentence embeddings + logistic regression | 74 | 78.4% (71.7% to 91.2%) | +5.4 (-15.2 to +21.9) |
-| feature logistic regression + Claude pairs | 74 | 64.9% (32.1% to 100.0%) | -8.1 (-59.5 to +28.0) |
-| feature logistic regression | 74 | 66.2% (52.8% to 88.2%) | -6.8 (-24.2 to +15.5) |
-| MiniLM cross-encoder + Claude pairs | 74 | 73.0% (57.0% to 91.7%) | agent's model |
-| MiniLM cross-encoder, no less-bad pairs | 74 | 59.5% (37.6% to 77.2%) | -13.5 (-20.4 to -0.0) |
-| MiniLM cross-encoder | 74 | 58.1% (33.3% to 82.3%) | -14.9 (-25.0 to -3.6) |
-| ModernBERT-base cross-encoder | 74 | 56.8% (40.9% to 71.0%) | -16.2 (-24.1 to -4.0) |
-| MiniLM cross-encoder + hand-built features | 74 | 56.8% (35.6% to 83.8%) | -16.2 (-28.6 to +8.0) |
+| Reward model | Synthetic pairs (95% CI) | Real pairs | Real pairwise accuracy (95% CI) | Real, difference from agent's model, points (95% CI) |
+|---|---|---|---|---|
+| sentence embeddings + logistic regression | 89.6% (84.7% to 94.4%) | 74 | 78.4% (71.7% to 91.2%) | +5.4 (-15.2 to +21.9) |
+| feature logistic regression + Claude pairs | 97.0% (93.1% to 100.0%) | 74 | 64.9% (32.1% to 100.0%) | -8.1 (-59.5 to +28.0) |
+| feature logistic regression | 96.2% (92.9% to 99.0%) | 74 | 66.2% (52.8% to 88.2%) | -6.8 (-24.2 to +15.5) |
+| MiniLM cross-encoder + Claude pairs | 93.7% (89.4% to 97.6%) | 74 | 73.0% (57.0% to 91.7%) | agent's model |
+| MiniLM cross-encoder, no less-bad pairs | 97.0% (94.1% to 99.3%) | 74 | 59.5% (37.6% to 77.2%) | -13.5 (-20.4 to -0.0) |
+| MiniLM cross-encoder | 96.5% (93.2% to 99.1%) | 74 | 58.1% (33.3% to 82.3%) | -14.9 (-25.0 to -3.6) |
+| ModernBERT-base cross-encoder | 96.2% (91.9% to 100.0%) | 74 | 56.8% (40.9% to 71.0%) | -16.2 (-24.1 to -4.0) |
+| MiniLM cross-encoder + hand-built features | 97.2% (93.8% to 100.0%) | 74 | 56.8% (35.6% to 83.8%) | -16.2 (-28.6 to +8.0) |
 
 ## 3. End-to-end QA accuracy
 

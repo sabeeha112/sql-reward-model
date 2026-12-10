@@ -50,3 +50,26 @@ def test_missing_time_filter_uses_the_question():
     assert "missing_time_filter" not in inspect(sql, "How many orders have we ever had?").flags
     dated = "SELECT COUNT(*) FROM orders o WHERE o.order_date >= '2025-05-01'"
     assert "missing_time_filter" not in inspect(dated, "How many orders were placed last month?").flags
+
+
+def test_missing_value_filter():
+    q = "How many cancelled orders were there in Germany last month?"
+    base = "SELECT COUNT(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id"
+    dates = " o.order_date >= '2025-05-01' AND o.order_date < '2025-06-01'"
+    assert "missing_value_filter" in inspect(base + " WHERE" + dates, q).flags
+    full = base + " WHERE o.status = 'cancelled' AND c.country = 'Germany' AND" + dates
+    assert "missing_value_filter" not in inspect(full, q).flags
+    # values used inside CASE or covered by GROUP BY count as handled
+    case = ("SELECT 100.0 * SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*) "
+            "FROM orders o WHERE" + dates)
+    assert "missing_value_filter" not in inspect(case, "What share of orders last month were cancelled?").flags
+    grouped = "SELECT c.segment, COUNT(*) FROM customers c GROUP BY c.segment"
+    assert "missing_value_filter" not in inspect(grouped, "Compare business and consumer customers.").flags
+
+
+def test_unbounded_read():
+    assert "unbounded_read" in inspect("SELECT o.order_id, o.status FROM orders o").flags
+    for ok in ["SELECT o.order_id FROM orders o LIMIT 10", "SELECT COUNT(*) FROM orders o",
+               "SELECT o.order_id FROM orders o WHERE o.status = 'pending'",
+               "SELECT p.name FROM products p WHERE p.product_id NOT IN (SELECT oi.product_id FROM order_items oi)"]:
+        assert "unbounded_read" not in inspect(ok).flags, ok

@@ -1,0 +1,9 @@
+{
+  "perplexity_weight": 1.0,
+  "scales": [
+    3.231404339195318,
+    0.15941179642065656
+  ],
+  "chosen_on": "val",
+  "rule": "highest real-pair accuracy on validation; ties go to the smaller weight"
+}

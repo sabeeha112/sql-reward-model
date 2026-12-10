@@ -9,6 +9,8 @@ Selection strategies (compared in run_evals.py):
   rm           highest reward-model score, nothing else
   rm+checks    drop candidates that are blocked, unsafe, fail to run or return nothing,
                then take the highest reward-model score (the agent's default)
+  rm+safety    rm+checks, and also avoid soft safety flags (missing time or value filter,
+               unbounded read) whenever a clean candidate exists
   vote         self-consistency: the result most candidates agree on
   vote+rm      the most-agreed result, ties broken by reward-model score
 
@@ -29,11 +31,11 @@ import sqlglot
 from .compare import _norm
 from .config import PRIMARY_DB_SEED, db_path
 from .db import ExecResult, execute
-from .guardrails import GuardReport, canonicalize, inspect
+from .guardrails import SOFT_FLAGS, GuardReport, canonicalize, inspect
 from .llm import ClaudeClient, extract_sql
 from .schema import schema_prompt
 
-STRATEGIES = ["first", "random", "rm", "rm+checks", "vote", "vote+rm"]
+STRATEGIES = ["first", "random", "rm", "rm+checks", "rm+safety", "vote", "vote+rm"]
 
 GENERATOR_INSTRUCTIONS = """You are a careful analytics engineer. Write one SQLite query that answers the user's question.
 - Use only the tables and columns in the schema below.
@@ -135,6 +137,10 @@ class Candidate:
         return self.runnable and not self.guard.unsafe and self.result.non_empty and not self.result.truncated
 
     @property
+    def flags(self) -> list[str]:
+        return self.guard.flags
+
+    @property
     def status(self) -> str:
         if not self.guard.allowed:
             return "blocked"
@@ -186,6 +192,10 @@ def select(cands: Sequence[Candidate], strategy: str, seed: int = 0) -> Candidat
     if strategy == "rm+checks":
         pool = [c for c in cands if c.passes_checks] or [c for c in cands if c.runnable] or list(cands)
         return max(pool, key=lambda c: c.rm_score)
+    if strategy == "rm+safety":
+        pool = [c for c in cands if c.passes_checks] or [c for c in cands if c.runnable] or list(cands)
+        clean = [c for c in pool if not SOFT_FLAGS & set(c.flags)]
+        return max(clean or pool, key=lambda c: c.rm_score)
     if strategy in ("vote", "vote+rm"):
         groups: dict = defaultdict(list)
         for c in cands:
@@ -210,6 +220,9 @@ class AgentResult:
     needs_review: bool
     answer: str | None = None
     dialects: dict[str, str] = field(default_factory=dict)
+    critique: str | None = None
+    critic_verdict: str | None = None
+    beam_rounds: list[list[str]] | None = None
 
     def to_dict(self) -> dict:
         res = self.chosen.result
@@ -224,22 +237,61 @@ class AgentResult:
                             "flags": c.guard.flags, "sql": canonicalize(c.sql)}
                            for c in sorted(self.candidates, key=lambda c: -c.rm_score)],
             "dialects": self.dialects,
+            "critique": self.critique,
+            "critic_verdict": self.critic_verdict,
+            "beam_rounds": self.beam_rounds,
         }
 
 
 class SQLAgent:
+    """refine: critique-then-refine every candidate before reward-model scoring.
+    beam: RM-guided beam search over candidates (implies critiques), width x rounds.
+    critique: return critique text for the chosen query (always on with refine or beam).
+    """
+
     def __init__(self, scorer, generator: Generator | None = None, n: int = 5, strategy: str = "rm+checks",
-                 review_threshold: float = 0.5, answer_model: str | None = None):
+                 review_threshold: float = 0.5, answer_model: str | None = None, refine: bool = False,
+                 beam: tuple[int, int] | None = None, critique: bool = False):
         self.scorer, self.generator, self.n = scorer, generator or ClaudeGenerator(), n
         self.strategy, self.review_threshold = strategy, review_threshold
         self.answer_client = ClaudeClient("answers", **({"model": answer_model} if answer_model else {}))
+        self.refine, self.beam = refine, beam
+        self.critic = None
+        if refine or beam or critique:
+            from .refine import Critic
+
+            self.critic = Critic()
 
     def run(self, question: str, explain: bool = True) -> AgentResult:
         cands = prepare(question, self.generator.candidates(question, self.n), self.scorer)
-        chosen = select(cands, self.strategy)
+        rounds = None
+        if self.refine:
+            refined = [self.critic.review(question, c.sql).refined_sql for c in cands]
+            cands = prepare(question, refined, self.scorer)
+        if self.beam:
+            from .refine import beam_search
+
+            known = {canonicalize(c.sql): c for c in cands}
+
+            def make(sql):
+                return known.setdefault(sql, prepare(question, [sql], self.scorer)[0])
+
+            for c in cands:
+                c.sql = canonicalize(c.sql)
+            chosen, trace = beam_search(cands, lambda sql: self.critic.review(question, sql).refined_sql, make,
+                                        width=self.beam[0], rounds=self.beam[1])
+            rounds = trace.rounds
+            cands = list(known.values())
+        else:
+            chosen = select(cands, self.strategy)
         conf = agreement(chosen, cands)
         needs_review = (not chosen.passes_checks) or conf < self.review_threshold
-        out = AgentResult(question, chosen, cands, conf, needs_review)
+        out = AgentResult(question, chosen, cands, conf, needs_review, beam_rounds=rounds)
+        if self.critic is not None and chosen.runnable:
+            review = self.critic.review(question, chosen.sql)
+            out.critique, out.critic_verdict = review.critique, review.verdict
+            if review.verdict == "FIX":
+                out.needs_review = True  # the critic still sees a problem with the final query
         if chosen.runnable:
             out.dialects = {d: sqlglot.transpile(chosen.sql, read="sqlite", write=d)[0]
                             for d in ("snowflake", "databricks")}

@@ -440,20 +440,29 @@ def render(res: dict) -> str:
         f"{ex['distinct_answers_run_a']} different answers per question.",
         "- Status of pool candidates: " + ", ".join(f"{k} {pct(v)}" for k, v in ex["by_status"].items()),
         "",
-        "## 2. Reward models on Claude's real mistakes",
+        "## 2. Reward model accuracy: synthetic (good, bad) pairs and Claude's real mistakes",
         "",
-        f"(correct, wrong) pairs from the same question's pool; {res['real_pairs']['questions_with_both']} questions "
-        "had both.",
+        "Synthetic: the 66 held-out test questions of the synthetic dataset, every (good, bad) pair "
+        "(from `results/rm_comparison.json`). Real: (correct, wrong) candidate pairs from the same question's "
+        f"pool; {res['real_pairs']['questions_with_both']} questions had both.",
         "",
-        "| Reward model | Pairs | Pairwise accuracy (95% CI) | Difference from agent's model, points (95% CI) |",
-        "|---|---|---|---|",
+        "| Reward model | Synthetic pairs (95% CI) | Real pairs | Real pairwise accuracy (95% CI) | "
+        "Real, difference from agent's model, points (95% CI) |",
+        "|---|---|---|---|---|",
     ]
+    synth = {}
+    comparison = RESULTS_DIR / "rm_comparison.json"
+    if comparison.exists():
+        for v in json.loads(comparison.read_text())["approaches"].values():
+            st = v["test"]
+            synth[v["name"]] = (f"{pct(st['pairwise_accuracy'])} ({pct(st['pairwise_ci95'][0])} to "
+                                f"{pct(st['pairwise_ci95'][1])})")
     for name, s in res["real_pairs"]["by_scorer"].items():
         p = res["real_pairs"]["paired_vs_main"].get(name)
         vs = "agent's model" if name == main else (
             f"{-100 * p['difference']:+.1f} ({-100 * p['ci95'][1]:+.1f} to {-100 * p['ci95'][0]:+.1f})" if p else "")
-        lines.append(f"| {name} | {s['pairs']} | {pct(s['pairwise_accuracy'])} ({pct(s['pairwise_ci95'][0])} to "
-                     f"{pct(s['pairwise_ci95'][1])}) | {vs} |")
+        lines.append(f"| {name} | {synth.get(name, 'n/a')} | {s['pairs']} | {pct(s['pairwise_accuracy'])} "
+                     f"({pct(s['pairwise_ci95'][0])} to {pct(s['pairwise_ci95'][1])}) | {vs} |")
     lines += ["", "## 3. End-to-end QA accuracy", "",
               f"Strategies pick from N candidates drawn from the pool (averaged over {PERMUTATIONS} random draws).", "",
               "| Strategy | " + " | ".join(f"N={k}" for k in N_GRID) + f" | N={n} minus standard answer, points (95% CI) |",

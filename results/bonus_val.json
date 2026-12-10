@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "critic_model": "claude-haiku-5-5",
+    "critic_calls": 191,
+    "critic_calls_live": 191,
+    "critic_cost_usd": 0.0432,
+    "critic_seconds_per_call": 1.12,
+    "perplexity_model": "perplexity (Qwen2.5-Coder-1.5B)",
+    "perplexity_s_per_candidate": 0.329,
+    "beam": {
+      "width": 3,
+      "rounds": 2
+    }
+  },
+  "choice": {
+    "perplexity_weight": 1.0,
+    "scales": [
+      3.231404339195318,
+      0.15941179642065656
+    ],
+    "chosen_on": "val",
+    "rule": "highest real-pair accuracy on validation; ties go to the smaller weight"
+  },
+  "questions": 38,
+  "templates": 8,
+  "standard_answer": 0.8849,
+  "accuracy": {
+    "agent: reward model + checks": 1.0,
+    "+ safety filter (soft flags)": 1.0,
+    "perplexity alone + checks": 0.8158,
+    "reward model + perplexity (weight 1) + checks": 1.0,
+    "critique-then-refine, then reward model + checks": 1.0,
+    "beam search (width 3, 2 rounds)": 1.0
+  },
+  "minus_agent": {
+    "+ safety filter (soft flags)": {
+      "difference": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "perplexity alone + checks": {
+      "difference": -0.1842,
+      "ci95": [
+        -0.4595,
+        0.0
+      ]
+    },
+    "reward model + perplexity (weight 1) + checks": {
+      "difference": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "critique-then-refine, then reward model + checks": {
+      "difference": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "beam search (width 3, 2 rounds)": {
+      "difference": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "real_pairs": {
+    "reward model": {
+      "accuracy": 0.7297,
+      "pairs": 74
+    },
+    "perplexity": {
+      "accuracy": 0.473,
+      "pairs": 74
+    },
+    "reward model + perplexity (weight 1)": {
+      "accuracy": 0.7973,
+      "pairs": 74
+    }
+  },
+  "safety_flags": {
+    "clean & correct": 164,
+    "clean & wrong": 24
+  },
+  "refine_outcomes": {
+    "changed, still correct": 6,
+    "changed, still wrong": 5,
+    "fixed: wrong to correct": 12,
+    "kept (OK), correct": 157,
+    "kept (OK), wrong": 7,
+    "kept (UNPARSED), correct": 1
+  },
+  "critique_on_agent_choice": {
+    "correct answer, critic says OK": 38
+  },
+  "beam_added_per_question": 0.16
+}

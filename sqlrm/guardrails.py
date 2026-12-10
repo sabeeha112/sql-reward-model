@@ -9,6 +9,15 @@ Soft flags (the query may run, but the agent treats it as unsafe):
   query's own subquery or WITH clause is fine, since those columns were already chosen)
 - cartesian_join: a join with no join condition
 - missing_time_filter: the question names a time period but the query never filters on a date
+- missing_value_filter: the question names a value (a country, category, channel, status,
+  segment, city or product) that the query never uses, and doesn't group by its column either.
+  This is the read-query version of "a missing WHERE clause": the query answers a broader
+  question than the one asked.
+- unbounded_read: the query returns raw rows from orders or order_items with no WHERE,
+  GROUP BY, aggregate or LIMIT, i.e. a full-table dump
+
+missing_time_filter, missing_value_filter and unbounded_read are "soft" flags (SOFT_FLAGS):
+the agent's safety-filtered strategy avoids them when another candidate is clean.
 
 The learned reward model is never the only thing between a query and the database.
 """
@@ -20,7 +29,7 @@ from dataclasses import dataclass, field
 import sqlglot
 from sqlglot import exp
 
-from .schema import TABLE_COLUMNS
+from .schema import CATEGORIES, CHANNELS, CITIES, COUNTRIES, PRODUCTS, SEGMENTS, STATUSES, TABLE_COLUMNS
 
 _BLOCKED_NODE_NAMES = [
     "Insert", "Update", "Delete", "Drop", "Create", "Alter", "AlterTable", "Pragma", "Attach",
@@ -38,6 +47,16 @@ _TIME_WORDS = re.compile(
 _DATE_COLUMNS = {"order_date", "signup_date"}
 
 UNSAFE_FLAGS = {"select_star", "cartesian_join"}
+SOFT_FLAGS = {"missing_time_filter", "missing_value_filter", "unbounded_read"}
+
+# Values a question can name, with the column that holds them.
+_VALUE_COLUMN = {
+    **{v.lower(): "name" for v in CATEGORIES}, **{v.lower(): "country" for v in COUNTRIES},
+    **{v.lower(): "city" for v in CITIES}, **{v.lower(): "channel" for v in CHANNELS},
+    **{v.lower(): "segment" for v in SEGMENTS}, **{v.lower(): "status" for v in STATUSES},
+    **{p[0].lower(): "name" for p in PRODUCTS},
+}
+_BIG_TABLES = {"orders", "order_items"}
 
 
 @dataclass
@@ -105,6 +124,30 @@ def _has_date_filter(tree: exp.Expression) -> bool:
     return False
 
 
+def _missing_values(tree: exp.Expression, question: str) -> list[str]:
+    """Values named in the question that the query neither filters on nor groups by."""
+    q = question.lower()
+    literals = " | ".join(l.this.lower() for l in tree.find_all(exp.Literal) if l.is_string)
+    grouped = {c.name for g in tree.find_all(exp.Group) for c in g.find_all(exp.Column)}
+    missing = []
+    for value, column in _VALUE_COLUMN.items():
+        if re.search(rf"\b{re.escape(value)}\b", q) and value not in literals and column not in grouped:
+            missing.append(value)
+    return missing
+
+
+def _is_unbounded_read(tree: exp.Expression) -> bool:
+    if not isinstance(tree, exp.Select):
+        return False
+    frm = tree.args.get("from_")
+    sources = ([frm.this] if frm else []) + [j.this for j in tree.args.get("joins") or []]
+    if not any(isinstance(t, exp.Table) and t.name in _BIG_TABLES for t in sources):
+        return False
+    if any(tree.args.get(k) is not None for k in ("where", "group", "limit")):
+        return False
+    return not any(e.find(exp.AggFunc) for e in tree.expressions)
+
+
 def inspect(sql: str, question: str | None = None) -> GuardReport:
     try:
         statements = [s for s in sqlglot.parse(sql, read="sqlite") if s is not None]
@@ -130,4 +173,8 @@ def inspect(sql: str, question: str | None = None) -> GuardReport:
         flags.append("cartesian_join")
     if question and _TIME_WORDS.search(question) and not _has_date_filter(tree):
         flags.append("missing_time_filter")
+    if question and _missing_values(tree, question):
+        flags.append("missing_value_filter")
+    if _is_unbounded_read(tree):
+        flags.append("unbounded_read")
     return GuardReport(True, None, flags, tree.sql(dialect="sqlite"))
